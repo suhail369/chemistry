@@ -28,7 +28,8 @@ export const child = {
   on: 'on',
   off: 'off',
 
-  steps: { remember: 'Remember', learn: 'Learn', show: 'Show what you know', challenge: 'Balloon shop' },
+  steps: { remember: 'Remember', learn: 'Learn', show: 'Show what you know' },
+  clue: 'Memory clue',
   oops: "Let's start again.",
   tryAgain: "Let's try this one again.",
   yes: 'Yes!',
@@ -44,7 +45,8 @@ export const child = {
     atoms: (n: number, name: string) => `${cap(name)} atoms have ${n} ${n === 1 ? 'proton' : 'protons'}.`,
     so: (n: number, name: string) => `So ${name} is number ${n}.`,
     add: 'Add one',
-    addTen: 'Add ten',
+    /** Must contain the "+10" that is on the button. */
+    addTen: '+10 protons',
     remove: 'Take one away',
   },
   home: {

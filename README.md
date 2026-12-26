@@ -9,8 +9,8 @@ Phase 1 covers the periodic table. A child who finishes it should still know 30 
 | Checkpoint | What it delivers | Status |
 |---|---|---|
 | 1. Plan | Page map, data structure, wireframes, helium's exact words | Approved |
-| 2. Pack 1 | Hydrogen, helium, nitrogen, oxygen and neon, working from start to finish | **Built, waiting for approval** |
-| 3. All 30 starters | Packs 2 to 6, three table views, hot and cold slider | Not started |
+| 2. Pack 1 | Hydrogen, helium, nitrogen, oxygen and neon, working from start to finish | Built and live |
+| 3. All 30 starters | Packs 2 to 6, three table views, hot and cold slider | **Pack 2 built, waiting for approval.** Packs 3 to 6, the views and the slider are not started |
 | 4. Finish | Full parent section, sounds, full offline and accessibility checks | Not started |
 
 The design is in [docs/checkpoint-1-plan.md](docs/checkpoint-1-plan.md).
@@ -143,7 +143,8 @@ Every device asks for the new PIN within about an hour.
 - **Metals.** Boron, silicon, germanium, arsenic, antimony, tellurium and polonium count as metalloids, following PubChem. The site says each is "almost a metal". Sources differ on this list.
 - **Colours on the table.** Colour shows the family. Pale means not met yet. Bright with a mark means learned. Families follow PubChem's groups, with simpler names, and each card shows the scientists' name too. Lessons and tests keep every tile gold, because a family colour there would give answers away.
 - **Unknown facts.** Elements 104 to 118, and a few very rare ones, have too little checked data. Their cards say so.
-- **Spelling.** Names follow IUPAC: aluminium and caesium.
+- **Spelling.** Names follow IUPAC: aluminium, caesium and sulfur.
+- **Memory clues.** Every element has one short trick for its symbol. It shows with the symbol, on the element's card, and after a missed symbol. It is never tested. To change one, edit `clue` in the pack file.
 - **Sources.** Every checked fact in a lesson names its source in the content files. The full list is in [src/content/sources.ts](src/content/sources.ts).
 
 ## For whoever changes the code
@@ -157,7 +158,7 @@ Every device asks for the new PIN within about an hour.
 | `src/text` | All interface wording |
 | `src/pages`, `src/ui`, `src/art` | Screens, shared parts, illustrations |
 
-To add a pack, add one file to `src/content/periodic-table/packs`. To add a phase, add its content beside `periodic-table` and reuse the tasks.
+To add a pack, add one file to `src/content/periodic-table/packs`, and its drawings and Pack Challenge picture to `src/art`. The tests name anything that is missing. To add a phase, add its content beside `periodic-table` and reuse the tasks.
 
 | Command | What it checks |
 |---|---|

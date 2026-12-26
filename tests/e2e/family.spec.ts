@@ -1,4 +1,4 @@
-import { addChildren, enterPin, expect, finish, lesson, next, open, play, saved, setDay, test } from './helpers'
+import { addChildren, answer, enterPin, expect, finish, finishPack2, lesson, next, open, play, saved, setDay, startPack2, test } from './helpers'
 
 test('the PIN opens the site once, then the parent adds two children', async ({ page }) => {
   await page.goto('/')
@@ -96,8 +96,43 @@ test('the Pack Challenge can be missed today and passed tomorrow', async ({ page
   await play(page, 'Asha')
   await finish(page)
   await expect(page.getByText('The shop is open!')).toBeVisible()
-  await expect(page.getByText('A new pack is ready.')).toHaveCount(0) // Pack 2 does not exist yet.
+  await expect(page.getByText('A new pack is ready.')).toBeVisible()
   await expect.poll(results).toEqual([false, true])
+})
+
+test('Pack 2 starts with carbon, and every symbol comes with a memory clue', async ({ page, family }) => {
+  await addChildren(family, 'Asha')
+  await startPack2(family, 'asha')
+  await open(page)
+  await play(page, 'Asha')
+  await expect(page.getByText('What makes this black line?')).toBeVisible()
+  const clues = new Set<string>()
+  await finish(page, { look: async (name) => { if (name === 'lesson' && await page.locator('.clue').count()) clues.add(await page.locator('.clue').ariaSnapshot()) } })
+  expect([...clues].map((c) => c.replace(/^- paragraph:|[-\s"]|text:|strong:/gm, ''))).toEqual([
+    'MemoryclueDrawaCwithcarbon.', 'MemorycluePforpearlyteeth.Teethhavephosphorusinthem.', 'MemoryclueScurlslikeahair.Hairhassulfurinit.',
+  ])
+  await expect.poll(async () => (await saved(family, 'asha', 'sessions')).flatMap((s) => s.learned.map((l: any) => l.item))).toEqual(expect.arrayContaining(['pt.C', 'pt.P', 'pt.S']))
+  await page.goto('/periodic-table/C')
+  await expect(page.locator('dialog .clue')).toContainText('Draw a')
+})
+
+test('the Pack 2 challenge has 8 tasks, and a missed symbol brings back its clue', async ({ page, family }) => {
+  await addChildren(family, 'Asha')
+  await finishPack2(family, 'asha')
+  await open(page)
+  await play(page, 'Asha')
+  await expect(page.getByText('The body museum opens soon.')).toBeVisible()
+  await next(page)
+  await answer(page) // The skeleton.
+  await expect(page.locator('.feedback .clue')).toHaveCount(0) // No clue when it is right.
+  await page.locator('.feedback .go').click()
+  await answer(page, false) // Spelling K.
+  await expect(page.locator('.feedback .clue')).toContainText("Potassium's old name was kalium.")
+  await page.locator('.feedback .go').click()
+  await finish(page)
+  await expect(page.getByText('The museum is open!')).toBeVisible()
+  await expect(page.getByText('A new pack is ready.')).toHaveCount(0) // Pack 3 does not exist yet.
+  await expect.poll(async () => (await saved(family, 'asha', 'sessions')).map((s) => s.challenge).filter((c) => c?.pack === 'pt.pack-2').map((c) => [c.right, c.total, c.passed])).toEqual([[7, 8, true]])
 })
 
 test('two devices on the same day both count', async ({ page, browser, family }) => {

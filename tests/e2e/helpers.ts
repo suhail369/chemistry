@@ -1,11 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { test as base, expect, type Page } from '@playwright/test'
-import pack from '../../src/content/periodic-table/packs/pack-1'
+import pack1 from '../../src/content/periodic-table/packs/pack-1'
+import pack2 from '../../src/content/periodic-table/packs/pack-2'
 import { seed } from '../../scripts/seed-emulator.mjs'
 
 const { pin } = JSON.parse(readFileSync('scripts/local-family.json', 'utf8')) as { pin: string }
 const ELEMENTS = JSON.parse(readFileSync('src/content/periodic-table/elements.json', 'utf8')) as { number: number; symbol: string; name: string; row: number; col: number }[]
+const PACKS = [pack1, pack2]
+const LESSONS = PACKS.flatMap((p) => p.elements)
 const ROOT = 'http://127.0.0.1:8181'
 const DB = 'projects/demo-element-tray/databases/(default)/documents'
 const owner = { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }
@@ -25,7 +28,7 @@ export const test = base.extend<{ family: Family }>({
 
 type Value = Record<string, unknown>
 const toValue = (v: unknown): Value =>
-  typeof v === 'string' ? { stringValue: v } : typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? { integerValue: String(v) }
+  v === null ? { nullValue: null } : Array.isArray(v) ? { arrayValue: { values: v.map(toValue) } } : typeof v === 'string' ? { stringValue: v } : typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? { integerValue: String(v) }
   : { mapValue: { fields: Object.fromEntries(Object.entries(v as object).map(([k, x]) => [k, toValue(x)])) } }
 const fromValue = (v: any): any =>
   'mapValue' in v ? Object.fromEntries(Object.entries(v.mapValue.fields ?? {}).map(([k, x]) => [k, fromValue(x)]))
@@ -44,8 +47,41 @@ export async function addChildren(family: Family, ...names: string[]) {
   }
 }
 
+/** Writes a past in which a pack, or its first few steps, was learned some days ago and every item answered right three times since. */
+async function rememberPack(family: Family, child: string, pack: typeof pack1, daysAgo: number, passed: boolean, steps = pack.teach.length) {
+  const DAY = 86_400_000
+  const at = Date.now() - daysAgo * DAY
+  const day = (n: number) => { const d = new Date(at + n * DAY); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+  const items = pack.teach.slice(0, steps).flatMap((t) => [...(t.before ?? []), t.item, ...(t.after ?? [])])
+  const session = (n: number, more: object) => ({
+    schemaVersion: 1, id: `${pack.id}-${n}`, phase: 'periodic-table', kind: 'play', deviceId: 'test', localDay: day(n), start: at + n * DAY, end: at + n * DAY + 60_000,
+    activeSeconds: 60, completed: true, learned: [], seen: [], answers: [], challenge: null, ...more,
+  })
+  const answers = (n: number, box: number) => items.map((item, i) => ({ item, task: 'choose', step: 'remember', box, right: true, chose: null, daysSinceSeen: 1, day: day(n), at: at + n * DAY + i }))
+  const challenge = passed ? { pack: pack.id, right: 8, total: 8, passed: true, at: at + 11 * DAY + 999 } : null
+  await Promise.all([
+    session(0, { learned: items.map((item, i) => ({ item, day: day(0), at: at + i })) }),
+    session(1, { answers: answers(1, 1) }), session(4, { answers: answers(4, 2) }), session(11, { answers: answers(11, 3), challenge }),
+  ].map(async (s) => {
+    const r = await fetch(`${ROOT}/v1/${DB}/families/${family.id}/children/${child}/sessions/${s.id}`, { method: 'PATCH', headers: owner, body: JSON.stringify({ fields: (toValue(s) as any).mapValue.fields }) })
+    if (!r.ok) throw new Error(await r.text())
+  }))
+}
+/** Next up: the first lesson of Pack 2. */
+export const startPack2 = (family: Family, child: string) => rememberPack(family, child, pack1, 12, true)
+/** Next up: the idea of a metal, then potassium and calcium. */
+export const startMetals = async (family: Family, child: string) => {
+  await startPack2(family, child)
+  await rememberPack(family, child, pack2, 12, false, 3)
+}
+/** Next up: the Pack 2 challenge. */
+export const finishPack2 = async (family: Family, child: string) => {
+  await startPack2(family, child)
+  await rememberPack(family, child, pack2, 12, false)
+}
+
 export async function saved(family: Family, child: string, kind: 'sessions' | 'progress'): Promise<any[]> {
-  const r = await (await fetch(`${ROOT}/v1/${DB}/families/${family.id}/children/${child}/${kind}`, { headers: owner })).json()
+  const r = await (await fetch(`${ROOT}/v1/${DB}/families/${family.id}/children/${child}/${kind}?pageSize=100`, { headers: owner })).json()
   return (r.documents ?? []).map((d: any) => fromValue({ mapValue: { fields: d.fields } }))
 }
 
@@ -61,6 +97,13 @@ export async function play(page: Page, name: string) {
   await page.getByRole('link', { name: "Let's go" }).click()
 }
 export const next = (page: Page) => page.locator('.go').last().click()
+
+async function addProtons(page: Page, count: number) {
+  const ten = page.getByRole('button', { name: '+10 protons' })
+  let left = count
+  if (left > 10 && await ten.count()) { await ten.click(); left -= 10 }
+  for (; left > 0; left--) await page.getByRole('button', { name: 'Add one' }).click()
+}
 
 /** Goes through one lesson the way a child would: read, tap, build, place. */
 export async function lesson(page: Page, look?: (name: string) => Promise<void>) {
@@ -82,7 +125,7 @@ export async function lesson(page: Page, look?: (name: string) => Promise<void>)
       const goal = (await page.locator('.say-text').innerText()).toLowerCase()
       const e = ELEMENTS.find((x) => goal.includes(`make ${x.name.toLowerCase()}.`))
       if (e && !(await page.locator('.words .go').count())) {
-        for (let i = 0; i < e.number; i++) await page.getByRole('button', { name: 'Add one' }).click()
+        await addProtons(page, e.number)
       }
     }
     await look?.('lesson')
@@ -91,7 +134,7 @@ export async function lesson(page: Page, look?: (name: string) => Promise<void>)
   throw new Error('The lesson did not end')
 }
 
-const named = (text: string) => pack.elements.map((c) => ELEMENTS.find((e) => e.symbol === c.symbol)!).find((e) => new RegExp(`\\b${e.name}\\b`, 'i').test(text))
+const named = (text: string) => LESSONS.map((c) => ELEMENTS.find((e) => e.symbol === c.symbol)!).find((e) => new RegExp(`\\b${e.name}\\b`, 'i').test(text))
 
 /** Answers the task on screen from the pack's own facts. `right: false` picks a wrong answer. */
 export async function answer(page: Page, right = true) {
@@ -108,7 +151,7 @@ export async function answer(page: Page, right = true) {
   const big = () => page.locator('.bench .tile-symbol').first().innerText()
 
   if (kind === 'choose') {
-    const q = pack.ideas.flatMap((i) => i.questions).find((x) => prompt.includes(x.prompt))
+    const q = PACKS.flatMap((p) => p.ideas).flatMap((i) => i.questions).find((x) => prompt.includes(x.prompt))
     if (q) await pick(q.options.find((o) => o.id === q.answer)!.label)
     else if (named(prompt)) await pick(named(prompt)!.symbol)
     else {
@@ -121,12 +164,12 @@ export async function answer(page: Page, right = true) {
     await pick(named(await page.locator('.heard').innerText())!.symbol)
   } else if (kind === 'match') {
     const symbol = await big()
-    const labels = pack.elements.find((e) => e.symbol === symbol)!.pictures.map((p) => p.label)
+    const labels = LESSONS.find((e) => e.symbol === symbol)!.pictures.map((p) => p.label)
     const all = await cards.locator('.card-label').allInnerTexts()
     await page.locator('.draggable').click()
     await pick(all.find((l) => labels.includes(l))!)
   } else if (kind === 'fix') {
-    const p = pack.problems.find((x) => prompt.includes(x.prompt[0]))!
+    const p = PACKS.flatMap((x) => x.problems).find((x) => prompt.includes(x.prompt[0]))!
     const name = ELEMENTS.find((e) => `pt.${e.symbol}` === p.item)!.name
     const label = (await cards.locator('.card-label').allInnerTexts()).find((l) => l.toLowerCase() === name.toLowerCase())!
     await pick(label)
@@ -139,7 +182,7 @@ export async function answer(page: Page, right = true) {
     await page.getByRole('button', { name: 'Check' }).click()
   } else if (kind === 'build') {
     const n = named(prompt)!.number + (right ? 0 : 1)
-    for (let i = 0; i < n; i++) await page.getByRole('button', { name: 'Add one' }).click()
+    await addProtons(page, n)
     await page.getByRole('button', { name: 'Check' }).click()
   } else if (kind === 'place') {
     const e = ELEMENTS.find((x) => x.symbol === named(prompt)!.symbol)!
@@ -148,11 +191,12 @@ export async function answer(page: Page, right = true) {
     if (right) await home.click()
     else await page.locator(`.home-cell:not([data-drop="${e.row},${e.col}"])`).first().click()
   } else if (kind === 'sort') {
+    const { members } = PACKS.flatMap((p) => p.sorts).find((s) => prompt.includes(s.prompt))!
     while (await page.locator('.draggable').count()) {
       const tile = page.locator('.draggable').first()
-      const loner = ['He', 'Ne'].includes(await tile.locator('.tile-symbol').innerText())
+      const yes = members.includes(`pt.${await tile.locator('.tile-symbol').innerText()}`)
       await tile.click()
-      await page.locator('.tray').nth(loner === right ? 0 : 1).click()
+      await page.locator('.tray').nth(yes === right ? 0 : 1).click()
     }
   } else throw new Error(`Unknown task ${kind}`)
   await expect(page.locator('.feedback .go')).toBeVisible()

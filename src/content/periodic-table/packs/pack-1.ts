@@ -30,6 +30,7 @@ const pack: PackContent = {
         { art: 'water', label: 'Part of water', fits: [H, O] },
       ],
       front: fact("Hydrogen is the Sun's main fuel.", 'nasa-sun'),
+      clue: [line('[H] for hydro.'), fact('Hydro means water.', 'rsc-h')],
       lesson: {
         meet: {
           art: 'sun',
@@ -59,8 +60,10 @@ const pack: PackContent = {
     {
       id: He,
       symbol: 'He',
-      pictures: [{ art: 'balloon', label: 'Floating balloon', fits: [He, H, Ne] }],
+      // Rubber has carbon in it, so carbon is left out of questions with this picture.
+      pictures: [{ art: 'balloon', label: 'Floating balloon', fits: [He, H, Ne, 'pt.C'] }],
       front: fact('Helium makes party balloons float.', 'rsc-he'),
+      clue: [line('[He] spells he.'), line('He holds the balloon.')],
       lesson: {
         meet: {
           art: 'balloon',
@@ -94,6 +97,7 @@ const pack: PackContent = {
       symbol: 'N',
       pictures: [{ art: 'air', label: 'Most of the air', fits: [N] }],
       front: fact('Most of the air is nitrogen.', 'rsc-n'),
+      clue: [line('[N] for nose.'), fact('You mostly breathe in nitrogen.', 'rsc-n')],
       lesson: {
         meet: {
           art: 'air',
@@ -123,6 +127,7 @@ const pack: PackContent = {
       symbol: 'O',
       pictures: [{ art: 'swimmer', label: 'The part of air our bodies use', fits: [O] }],
       front: fact('Oxygen is the part of air our bodies use.', 'rsc-o'),
+      clue: [line('[O] is round, like an open mouth.'), line('Breathe in!')],
       lesson: {
         meet: {
           art: 'swimmer',
@@ -152,6 +157,7 @@ const pack: PackContent = {
       symbol: 'Ne',
       pictures: [{ art: 'sign', label: 'Red-orange glowing sign', fits: [Ne] }],
       front: fact('Neon glows red-orange in shop signs.', 'rsc-ne'),
+      clue: [line('[Ne] for new.'), fact('Neon means new.', 'rsc-ne')],
       lesson: {
         meet: {
           art: 'sign',
@@ -317,6 +323,7 @@ const pack: PackContent = {
   ],
 
   story: {
+    name: 'Balloon shop',
     art: 'shop',
     opening: ['The balloon shop opens soon.', "Let's get it ready!"],
     tasks: [

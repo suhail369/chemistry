@@ -62,6 +62,8 @@ export interface TaskType<D = any> {
   type: string
   /** Can be picked for any item in "Show what you know". */
   general: boolean
+  /** The task is about the symbol, so a miss is followed by the memory clue. */
+  clue?: boolean
   /** Returns null when this child has not been taught enough for a fair question. */
   make: (item: TaskItem, ctx: MakeContext) => Task<D> | null
   View: ComponentType<ViewProps<D>>

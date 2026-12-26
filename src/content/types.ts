@@ -24,6 +24,8 @@ export interface ElementContent {
   /** The first picture is the main one. */
   pictures: PictureRef[]
   front: Line
+  /** A short trick for remembering the symbol. Shown with the symbol, and after a miss. Never tested. */
+  clue: Line[]
   lesson: {
     meet: { art: string; ask: string; tap: string; found: Line[] }
     like: { word?: { term: string; art: string; line: Line }; sides: { label: string; art: string; lines: Line[] }[] }
@@ -90,5 +92,6 @@ export interface PackContent {
   ideas: IdeaContent[]
   sorts: SortContent[]
   problems: ProblemContent[]
-  story: { art: string; opening: string[]; tasks: StoryTask[]; passed: string; again: string[] }
+  /** `art` is a picture in src/art that gets one step closer to finished with every task. */
+  story: { name: string; art: string; opening: string[]; tasks: StoryTask[]; passed: string; again: string[] }
 }

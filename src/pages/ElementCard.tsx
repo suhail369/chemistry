@@ -9,6 +9,7 @@ import { SessionRecorder } from '../data/recorder'
 import { deviceId } from '../data/store'
 import { stageOf } from '../engine/schedule'
 import { child } from '../text/en'
+import { Clue, clueLines } from '../ui/Clue'
 import { Say } from '../ui/Say'
 
 const MAX_TRICKS = 3
@@ -69,7 +70,8 @@ export function ElementCard() {
               <span className="card-big">{element.symbol}</span>
               <span className="card-name">{element.name}</span>
             </div>
-            <Say lines={content ? [content.front.text] : plainLines(element)} also={[`${element.name}.`]} />
+            <Say lines={content ? [content.front.text] : plainLines(element)} also={[`${element.name}.`, ...(known ? clueLines(id) : [])]} />
+            {known && <Clue id={id} />}
             <p className={`card-family family-${element.family ?? 'unknown'}`}><i aria-hidden="true" />{family.name}{family.real && <small> {family.real}</small>}</p>
             <p className="card-stage"><Specimen stage={stage} />{child.table.stage[stage]}</p>
             {known && <button type="button" className="go go-plain" aria-expanded={more} onClick={() => setMore(!more)}>{more ? child.card.tellLess : child.card.tellMore}</button>}

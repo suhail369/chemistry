@@ -1,18 +1,6 @@
 import type { ReactNode } from 'react'
-
-/** Original drawings. Each has a quiet state and an "on" state that shows what the element does. */
-export interface SceneProps {
-  on: boolean
-}
-
-const Frame = ({ sky, children, on }: { sky: string; children: ReactNode; on: boolean }) => (
-  <svg viewBox="0 0 320 240" preserveAspectRatio="xMidYMid slice" className={`scene${on ? ' is-on' : ''}`} aria-hidden="true" focusable="false">
-    <rect width="320" height="240" fill={sky} />
-    {children}
-  </svg>
-)
-
-const range = (n: number) => Array.from({ length: n }, (_, i) => i)
+import { BODY_SCENES, Museum } from './body'
+import { Frame, range, type SceneProps } from './frame'
 
 const Sun = ({ on }: SceneProps) => (
   <Frame sky="#14324f" on={on}>
@@ -221,7 +209,7 @@ const Column = ({ on }: SceneProps) => (
 )
 
 /** The balloon shop gets one step closer to opening with every task. */
-export const Shop = ({ ready }: { ready: number }) => {
+const Shop = ({ ready }: { ready: number }) => {
   const at = (n: number) => (ready >= n ? 'is-ready' : 'not-ready')
   return (
     <svg viewBox="0 0 640 300" preserveAspectRatio="xMidYMid slice" className="shop" aria-hidden="true" focusable="false">
@@ -248,11 +236,20 @@ export const Shop = ({ ready }: { ready: number }) => {
 
 const SCENES: Record<string, (p: SceneProps) => ReactNode> = {
   sun: Sun, water: Water, balloon: Balloon, air: Air, swimmer: Swimmer, sign: Sign, jar: Jar, gas: Gas, ice: Ice, pour: Pour,
-  'atoms-zoom': AtomsZoom, 'atoms-kinds': AtomsKinds, 'tile-number': TileNumber, column: Column,
+  'atoms-zoom': AtomsZoom, 'atoms-kinds': AtomsKinds, 'tile-number': TileNumber, column: Column, ...BODY_SCENES,
 }
 export const sceneNames = Object.keys(SCENES)
 
 export function Scene({ name, on = true }: { name: string; on?: boolean }) {
   const Drawing = SCENES[name]
   return Drawing ? <Drawing on={on} /> : null
+}
+
+/** Pack Challenge pictures. `ready` counts finished tasks, from 0 to 8. */
+const STORIES: Record<string, (p: { ready: number }) => ReactNode> = { shop: Shop, museum: Museum }
+export const storyNames = Object.keys(STORIES)
+
+export function StoryPicture({ name, ready }: { name: string; ready: number }) {
+  const Drawing = STORIES[name]
+  return Drawing ? <Drawing ready={ready} /> : null
 }

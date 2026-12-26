@@ -32,8 +32,8 @@ export function TopBar({ middle, home = true }: { middle?: ReactNode; home?: boo
   )
 }
 
-export function Steps({ steps, now }: { steps: IconName[]; now: number }) {
-  const names = t.steps as Record<string, string>
+export function Steps({ steps, now, challenge = '' }: { steps: IconName[]; now: number; challenge?: string }) {
+  const names: Partial<Record<IconName, string>> = { ...t.steps, challenge }
   return (
     <ol className="steps">
       {steps.map((s, i) => (

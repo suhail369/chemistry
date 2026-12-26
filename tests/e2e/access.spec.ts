@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { addChildren, enterPin, expect, finish, lesson, next, open, play, test } from './helpers'
+import { addChildren, enterPin, expect, finish, finishPack2, lesson, next, open, play, startMetals, startPack2, test } from './helpers'
 
 const problems = async (page: Page, where: string) => {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
@@ -8,15 +8,19 @@ const problems = async (page: Page, where: string) => {
 }
 const still = (page: Page) => page.emulateMedia({ reducedMotion: 'reduce' })
 
-test('no accessibility faults in a session', async ({ page, family }) => {
+/** Where a child can be. Each is a separate test, so they run side by side. */
+const PLACES = [['Pack 1', async () => {}], ['Pack 2', startPack2], ['the metals', startMetals], ['the Pack 2 challenge', finishPack2]] as const
+
+for (const [place, start] of PLACES) test(`no accessibility faults in a session: ${place}`, async ({ page, family }) => {
   await still(page)
   await addChildren(family, 'Asha')
+  await start(family, 'asha')
   await open(page)
   await play(page, 'Asha')
   const found: string[] = []
   const seen = new Set<string>()
   let lessons = 0
-  await finish(page, { look: async (name) => {
+  await finish(page, { wrong: (n) => n === 1, look: async (name) => {
     if (name === 'lesson' ? ++lessons > 9 : seen.has(name)) return
     seen.add(name)
     found.push(...await problems(page, name))
@@ -155,6 +159,30 @@ for (const [name, width, height] of [['tablet', 1024, 700], ['tablet upright', 7
   })
 }
 
+for (const [name, width, height] of [['tablet', 1024, 700], ['tablet upright', 768, 1024], ['laptop', 1366, 700], ['phone', 375, 740]] as const) for (const [place, start] of PLACES.slice(1)) {
+  test(`${place} fits a ${name}, right or wrong`, async ({ page, family }) => {
+    await still(page)
+    await page.setViewportSize({ width, height })
+    await addChildren(family, 'Asha')
+    await start(family, 'asha')
+    await open(page)
+    await play(page, 'Asha')
+    const faults = new Set<string>()
+    let n = 0
+    await finish(page, { wrong: () => n++ % 2 === 1, look: async (where) => {
+      const r = await page.evaluate((sel) => ({
+        wide: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        tall: document.documentElement.scrollHeight - document.documentElement.clientHeight,
+        small: [...document.querySelectorAll<HTMLElement>(sel)].filter((e) => e.offsetWidth && Math.min(e.offsetWidth, e.offsetHeight) < 64).map((e) => e.className),
+      }), LARGE)
+      if (r.wide > 0) faults.add(`${where}: ${r.wide}px too wide`)
+      if (r.tall > 60 && width >= 1024) faults.add(`${where}: ${r.tall}px too tall`)
+      if (r.small.length) faults.add(`${where}: small ${r.small[0]}`)
+    } })
+    expect([...faults]).toEqual([])
+  })
+}
+
 test('reads aloud: symbols are spelled, and questions come before their choices', async ({ page, family }) => {
   await page.addInitScript(() => {
     const said: string[] = []
@@ -178,5 +206,6 @@ test('reads aloud: symbols are spelled, and questions come before their choices'
   const all: string[] = []
   await finish(page, { look: async () => { all.push(...await said()) } })
   expect(all).toContain('The short way to write helium is H, E.')
+  expect(all.slice(all.indexOf('Memory clue.'), all.indexOf('Memory clue.') + 3)).toEqual(['Memory clue.', 'H for hydro.', 'Hydro means water.'])
   expect(all.join(' ')).not.toMatch(/\[|\]/)
 })

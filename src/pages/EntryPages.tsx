@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Icon, Picture } from '../art/icons'
-import { Scene, Shop } from '../art/scenes'
+import { Scene, StoryPicture } from '../art/scenes'
 import { useFamily, usePlayer } from '../app/context'
-import { contentOf, ELEMENTS, OUTLINES } from '../content'
+import { contentOf, ELEMENTS, OUTLINES, PACKS } from '../content'
 import { today } from '../data/clock'
 import { enterPin } from '../data/pin'
 import { planSession } from '../engine/planner'
@@ -71,13 +71,14 @@ export function HomePage() {
   const { child: me, progress, passed, sessions } = usePlayer()
   const plan = planSession({ today: today(), progress, sessions, packs: OUTLINES, passed, newPerDay: me.settings.newPerDay })
   const upNext = plan.learn.find(contentOf) ?? plan.remember.find(contentOf)
+  const story = (PACKS.find((p) => !passed.includes(p.id)) ?? PACKS.at(-1)!).story
   return (
     <div className="page">
       <TopBar home={false} />
       <main className="home">
         <h1 className="hidden">{me.name}</h1>
         <Link className="drawer drawer-main" to="/session">
-          <span className="drawer-face">{upNext ? <Scene name={contentOf(upNext)!.lesson.meet.art} /> : <Shop ready={8} />}</span>
+          <span className="drawer-face">{upNext ? <Scene name={contentOf(upNext)!.lesson.meet.art} /> : <StoryPicture name={story.art} ready={8} />}</span>
           <span className="drawer-label">{child.letsGo}<Icon name="next" /></span>
         </Link>
         <Link className="drawer" to="/periodic-table">
