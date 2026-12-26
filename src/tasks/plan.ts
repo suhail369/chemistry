@@ -7,6 +7,7 @@ import { shuffle, type Random } from '../engine/random'
 import { isWaiting } from '../engine/schedule'
 import type { ItemId, ProgressMap } from '../engine/types'
 import { child } from '../text/en'
+import { askTask, reviewAsk, showIdeas } from './atom'
 import { nameToSymbol, symbolToName, type ChooseData } from './choose/make'
 import { makeProblem } from './fix/make'
 import { makeJoin } from './join/make'
@@ -46,6 +47,7 @@ export function ideaTask(idea: IdeaContent, turn: number, random: Random): Task<
 export function reviewTask(id: ItemId, progress: ProgressMap, ctx: MakeContext): Task {
   const { box, longTerm, answersApplied } = progress[id]
   const idea = ideaOf(id)
+  if (idea?.atom) return askTask(reviewAsk(idea, progress[id]), id, ctx.random)
   if (idea) return ideaTask(idea, longTerm ? answersApplied : box - 1, ctx.random)
   const item = taskItem(id)
   const question = box === 1 ? symbolToName(item, ctx, 3)
@@ -64,8 +66,10 @@ export const followUp = (id: ItemId, box: number, ctx: MakeContext): Task | null
  */
 export function showTasks(today: ItemId[], progress: ProgressMap, ctx: MakeContext, count = TASKS_PER_SESSION): Task[] {
   const items = today.filter((id) => contentOf(id)).map(taskItem)
-  const ideas = shuffle(today.map(ideaOf).filter((i) => !!i), ctx.random)
-  const tasks: Task[] = []
+  const atoms = shuffle(today.map(ideaOf).filter((i) => !!i?.atom), ctx.random) as IdeaContent[]
+  const ideas = shuffle(today.map(ideaOf).filter((i) => !!i && !i.atom), ctx.random) as IdeaContent[]
+  // Beside elements, each atom idea gets one task. On its own day, the ideas get them all.
+  const tasks = showIdeas(atoms, items.length || ideas.length ? Math.min(atoms.length, Math.ceil(count / 2)) : count, ctx.random)
 
   // Two families can arrive on the same day. One of them is sorted.
   const [sort] = shuffle(PACKS.flatMap((p) => p.sorts).filter((s) => today.includes(s.needs)), ctx.random)
@@ -106,6 +110,7 @@ export function showTasks(today: ItemId[], progress: ProgressMap, ctx: MakeConte
 /** The 8 tasks of a Pack Challenge, in story order. */
 export function challengeTasks(pack: PackContent, ctx: MakeContext): Task[] {
   return pack.story.tasks.map((t) => {
+    if ('ask' in t) return askTask(t.ask, t.item, ctx.random)
     if ('problem' in t) {
       const problem = pack.problems.find((p) => p.id === t.problem)!
       return makeProblem(problem, taskItem(problem.item), ctx)

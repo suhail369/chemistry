@@ -18,6 +18,8 @@ export interface TeachingStep {
 /** Only what the planner needs from a pack. */
 export interface PackOutline {
   id: string
+  /** At most this many new items a day, whatever the parent's setting. */
+  perDay?: number
   teach: TeachingStep[]
 }
 
@@ -76,7 +78,7 @@ export function planSession(input: {
   const pack = openPack(input.packs, input.passed)
   const learnedToday = learnedOn(input.sessions, input.today).filter((id) => input.packs.some((p) => coreOf(p).includes(id)))
   const busy = due.length > REVIEWS_PER_SESSION
-  const room = busy ? 0 : input.newPerDay - learnedToday.length
+  const room = busy ? 0 : Math.min(input.newPerDay, pack?.perDay ?? input.newPerDay) - learnedToday.length
   const remember = due.slice(0, REVIEWS_PER_SESSION)
   if (input.tryFirst && pack && coreOf(pack).every((id) => !input.progress[id])) return { remember, learn: [], tryPack: pack.id }
   const ideas = busy ? [] : skippedIdeas(input.packs, input.passed, input.progress).slice(0, IDEAS_PER_SESSION)

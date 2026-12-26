@@ -22,6 +22,8 @@ export interface Option {
   label?: string
   symbol?: string
   art?: string
+  /** Says what the picture is, for a screen reader, when writing it would give the answer away. */
+  hint?: string
 }
 
 export interface Result {

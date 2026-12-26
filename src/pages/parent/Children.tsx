@@ -6,7 +6,7 @@ import type { Child } from '../../data/records'
 import { parent as t } from '../../text/en'
 import { blankChild, ChildForm } from '../../ui/ChildForm'
 import { Protected } from './Protected'
-import { useReport } from './report'
+import { packNumber, useReport } from './report'
 
 function ChildSettings({ child }: { child: Child }) {
   const { store } = useFamily()
@@ -16,9 +16,10 @@ function ChildSettings({ child }: { child: Child }) {
     <article className="plain-card">
       <header><span className={`avatar colour-${child.colour}`}><Picture name={child.picture} /></span><h2>{child.name}</h2>{child.hidden && <span className="tag">{t.hidden}</span>}</header>
       <dl>
-        <div><dt>{t.nowOn}</dt><dd>{!report ? t.loading : !report.pack ? t.allPacks : t.pack(report.packs.indexOf(report.pack) + 1, report.pack.title)}</dd></div>
+        <div><dt>{t.nowOn}</dt><dd>{!report ? t.loading : !report.pack ? t.allPacks : t.pack(packNumber(report.packs, report.pack.id), report.pack.title)}</dd></div>
         <div><dt>{t.newPerDay}</dt><dd>{newPerDay}</dd></div>
         <div><dt>{t.startingPoint}</dt><dd>{tryFirst ? t.tryFirst : t.lessonsFirst}</dd></div>
+        <div><dt>{t.phaseName['inside-the-atom']}</dt><dd>{child.settings.phases.includes('inside-the-atom') ? t.on : t.off}</dd></div>
         <div><dt>{t.autoRead}</dt><dd>{autoRead ? t.on : t.off}</dd></div>
         <div><dt>{t.sounds}</dt><dd>{sounds ? t.on : t.off}</dd></div>
       </dl>
@@ -51,7 +52,7 @@ export function EditChildPage() {
   return (
     <>
       <h1 tabIndex={-1}>{id === 'new' ? t.addChild : t.editChild}</h1>
-      <div className="plain-card"><ChildForm start={start} onSave={(c) => { if (id === 'new') store.addChild(c); else store.saveChild(c); close() }} onCancel={close} /></div>
+      <div className="plain-card"><ChildForm start={start} phases={id !== 'new'} onSave={(c) => { if (id === 'new') store.addChild(c); else store.saveChild(c); close() }} onCancel={close} /></div>
     </>
   )
 }

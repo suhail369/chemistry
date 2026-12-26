@@ -57,3 +57,5 @@
 .packs { display: grid; } .packs > li { display: grid; gap: 8px; padding: 14px 0; border-top: 1px solid #e4e4dc; }
 .packs ul { display: flex; flex-wrap: wrap; gap: 6px 20px; }
 @media (max-width: 480px) { .plain-tabs { width: 100%; } .plain-tabs a { flex: 1; padding: 0 8px; } .plain-top .plain-link { margin-left: auto; } .plain-top { gap: 4px 12px; } }
+.phase-tabs { margin-bottom: 20px; }
+.phase-tabs [aria-pressed=true] { background: var(--felt); color: #fff; }

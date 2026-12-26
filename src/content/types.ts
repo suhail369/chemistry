@@ -46,12 +46,40 @@ export interface IdeaQuestion {
   explain: Line
 }
 
+/** Proton, neutron, electron. `shows: 'pn'` draws an atom without mentioning electrons, because they are not taught yet. */
+export type Part = 'p' | 'n' | 'e'
+export type Shows = 'p' | 'pn' | 'pne'
+export interface Choice { label: string; art?: string }
+
+/** A question about atoms, as data. The first choice is always the right one, and is shuffled before it is shown. */
+export type AtomAsk =
+  | { type: 'choose'; prompt: string; show?: string; choices: Choice[]; explain: Line }
+  | { type: 'listen'; say: string; choices: (Choice & { art: string; item?: ItemId })[]; explain: Line }
+  | { type: 'sort'; prompt: string; trays: [string, string]; tiles: { label: string; art: string; tray: 0 | 1; reason: string }[] }
+  /** Parts in `change` start at 0, or at `from`. The others are there already. */
+  | { type: 'order'; prompt: string; atom: string; shows: Shows; change: Part[]; from?: Partial<Record<Part, number>>; anyNeutrons?: boolean }
+  /** One part is out by one. The card says how the atom should be. */
+  | { type: 'mistake'; atom: string; shows: Shows; part: Part; by: 1 | -1 }
+
+/** Three short screens: look, try, the rule. */
+export interface AtomLesson {
+  look: { art: string; lines: Line[]; tap?: string }[]
+  try:
+    | { kind: 'pick'; ask: string; choices: (Choice & { art: string })[]; right: Line[]; wrong: Line }
+    | { kind: 'build'; ask: string; atom: string; shows: Shows; change: Part[]; from?: Partial<Record<Part, number>>; anyNeutrons?: boolean; scale?: boolean; done: Line[] }
+  rule: { art: string; lines: Line[] }
+}
+
 export interface IdeaContent {
   id: ItemId
   title: string
   screens: { art: string; lines: Line[]; realName?: string }[]
   questions: IdeaQuestion[]
   askAloud: { question: string; listenFor: string }
+  /** For an idea that is learned and measured like an element. The lists in `review` belong to boxes 1 to 5. */
+  atom?: { lesson: AtomLesson; review: AtomAsk[][]; show: AtomAsk[]; more: Line[] }
+  clue?: Line[]
+  parentTip?: string
 }
 
 export interface SortContent {
@@ -96,12 +124,15 @@ export type StoryTask =
   | { type: 'fix'; problem: string }
   | { type: 'sort'; sort: string }
   | { type: 'join'; join: string }
+  | { ask: AtomAsk; item: ItemId }
 
 export interface PackContent {
   id: string
   phase: string
   order: number
   title: string
+  /** At most this many new items a day, whatever the parent's setting. */
+  perDay?: number
   teach: TeachingStep[]
   elements: ElementContent[]
   ideas: IdeaContent[]

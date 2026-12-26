@@ -36,6 +36,11 @@ export const SOURCES: Record<string, { name: string; url: string }> = {
   'harvard-f': { name: 'Harvard T.H. Chan School of Public Health, fluoride', url: 'https://nutritionsource.hsph.harvard.edu/fluoride/' },
   'harvard-k': { name: 'Harvard T.H. Chan School of Public Health, potassium', url: 'https://nutritionsource.hsph.harvard.edu/potassium/' },
   'openstax-metals': { name: 'OpenStax Chemistry 2e, the periodic table', url: 'https://openstax.org/books/chemistry-2e/pages/2-5-the-periodic-table' },
+  'openstax-atom': { name: 'OpenStax Chemistry 2e, inside the atom', url: 'https://openstax.org/books/chemistry-2e/pages/2-3-atomic-structure-and-symbolism' },
+  'openstax-pull': { name: 'OpenStax Chemistry 2e, how atoms were worked out', url: 'https://openstax.org/books/chemistry-2e/pages/2-2-evolution-of-atomic-theory' },
+  'nist-neutrons': { name: 'NIST, how many neutrons atoms have', url: 'https://physics.nist.gov/cgi-bin/Compositions/stand_alone.pl?ele=&ascii=ascii2&isotype=some' },
+  'nist-mass': { name: 'NIST, a proton compared with an electron', url: 'https://physics.nist.gov/cgi-bin/cuu/Value?mpsme' },
+  'rsc-edu-atom': { name: 'Royal Society of Chemistry Education, teaching what is inside an atom', url: 'https://edu.rsc.org/cpd/how-to-teach-atomic-structure-at-14-16/4020896.article' },
   // Used only where no page above states the fact.
   'wiki-pencil': { name: 'Wikipedia, pencil', url: 'https://en.wikipedia.org/wiki/Pencil' },
   'wiki-keratin': { name: 'Wikipedia, keratin (what hair and nails are made of)', url: 'https://en.wikipedia.org/wiki/Keratin' },

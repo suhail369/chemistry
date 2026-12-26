@@ -23,6 +23,7 @@ export function OptionCards({ options, answer, results, picked, onPick }: Props)
           <button key={o.id} type="button" className={`card-option${state}`} disabled={!!results} onClick={() => onPick(o)}>
             {o.art && <Scene name={o.art} />}
             {o.symbol && <span className="card-symbol"><TileFace symbol={o.symbol} /></span>}
+            {o.hint && <span className="hidden">{o.hint}</span>}
             {o.label && <span className="card-label">{o.label}</span>}
             {results && o.id === answer && <span className="tick"><Icon name="check" /></span>}
           </button>

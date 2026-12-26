@@ -12,11 +12,11 @@ import { Say } from './Say'
 import { play } from './sounds'
 import { TileFace } from './Tile'
 
-const Next = ({ onClick }: { onClick: () => void }) => (
+export const Next = ({ onClick }: { onClick: () => void }) => (
   <button type="button" className="go" onClick={onClick}>{child.next}<Icon name="next" /></button>
 )
 
-const Screen = ({ picture, children }: { picture: ReactNode; children: ReactNode }) => (
+export const Screen = ({ picture, children }: { picture: ReactNode; children: ReactNode }) => (
   <section className="paper paper-lesson">
     <div className="picture">{picture}</div>
     <div className="words">{children}</div>

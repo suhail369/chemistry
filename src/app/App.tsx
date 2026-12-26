@@ -15,6 +15,7 @@ import { OverviewPage } from '../pages/parent/Overview'
 import { ParentGate } from '../pages/parent/ParentGate'
 import { SessionPage } from '../pages/SessionPage'
 import { TablePage } from '../pages/TablePage'
+import { ExplorePage, IdeaCard, WorkshopPage } from '../pages/WorkshopPage'
 import { parent } from '../text/en'
 import { allowSounds } from '../ui/sounds'
 import { stopSpeaking } from '../ui/speech'
@@ -61,6 +62,8 @@ function FamilyRoutes({ familyId }: { familyId: string }) {
               <Route path="/home" element={<HomePage />} />
               <Route path="/session" element={<SessionPage />} />
               <Route path="/periodic-table" element={<TablePage />}><Route path=":symbol" element={<ElementCard />} /></Route>
+              <Route path="/explore" element={<ExplorePage />} />
+              <Route path="/inside-the-atom" element={<WorkshopPage />}><Route path=":idea" element={<IdeaCard />} /></Route>
             </Route>
             <Route path="/parent" element={<ParentGate />}>
               <Route index element={<OverviewPage />} />

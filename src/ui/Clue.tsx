@@ -1,17 +1,19 @@
-import { contentOf } from '../content'
+import { contentOf, ideaOf } from '../content'
 import type { ItemId } from '../engine/types'
 import { child } from '../text/en'
 import { Words } from './Say'
 
-/** What the speaker button reads after the main sentence. Empty for big ideas, which have no symbol. */
+const clueOf = (id: ItemId) => contentOf(id)?.clue ?? ideaOf(id)?.clue
+
+/** What the speaker button reads after the main sentence. Empty when there is none. */
 export const clueLines = (id: ItemId) => {
-  const clue = contentOf(id)?.clue
+  const clue = clueOf(id)
   return clue ? [`${child.clue}.`, ...clue.map((l) => l.text)] : []
 }
 
-/** A short trick for remembering the symbol. */
+/** A short trick for remembering. */
 export function Clue({ id }: { id: ItemId }) {
-  const clue = contentOf(id)?.clue
+  const clue = clueOf(id)
   if (!clue) return null
   return <p className="clue"><b>{child.clue}</b> {clue.map((l) => <span key={l.text} className="sentence"><Words text={l.text} />&nbsp;</span>)}</p>
 }
