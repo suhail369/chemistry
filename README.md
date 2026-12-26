@@ -40,29 +40,29 @@ This uses a pretend database. It needs no Firebase account and never touches rea
 
 This address works only on the computer that runs it. To use iPads, put the site online first.
 
-## Put it online with Firebase
+## Put it online
 
-You do this once. It takes about 30 minutes and stays on the free plan, so no card is needed. Button names in the Firebase console change now and then, so a label may differ slightly.
+Two free services share the work. **Firebase** keeps the PIN and the children's progress. **Netlify** serves the website. You set them up once, in about 40 minutes. Button names change now and then, so a label may differ slightly.
 
 ### Step 1. Create the project
 
-1. Go to `console.firebase.google.com` and sign in with your Google account.
+1. Go to `console.firebase.google.com` and sign in with your Google account. A personal account is safer than a work one, which an employer can close.
 2. Choose **Create a project**. Name it `element-tray`.
-3. Look at the project ID under the name. It becomes the web address, for example `element-tray.web.app`. If that ID is taken, pick another. You cannot change it later.
-4. Turn **Google Analytics off**, then create the project.
+3. Look at the project ID under the name. If it is taken, pick another. You cannot change it later, and it is visible in the website's code, so never use a name.
+4. Turn **Google Analytics** and **Gemini** off if you are asked, then create the project.
 
 ### Step 2. Create the database
 
-1. In the left menu, open **Firestore Database** and choose **Create database**.
-2. Choose the **Standard** edition if asked.
+1. In the left menu, open **Databases & Storage**, then **Firestore**. Choose **Create database**.
+2. If asked, choose the **Standard** edition and leave the database ID as `(default)`.
 3. For the location, choose **asia-south1 (Mumbai)**. This cannot be changed later.
 4. Choose **production mode**, then create it.
 
 ### Step 3. Turn on PIN sign-in
 
-1. Open **Authentication** and choose **Get started**.
+1. In the left menu, open **Security**, then **Authentication**. Choose **Get started**.
 2. Under **Sign-in method**, choose **Email/Password**. Turn on the first switch only, then save.
-3. Open the **Settings** tab, then **User actions**. Untick **Enable create (sign-up)**. Now nobody else can make a login.
+3. Open the **Settings** tab, then **User actions**. If you see **Enable create (sign-up)**, untick it and save. If you do not see it, or it asks you to upgrade, skip this. A stranger's login would still open nothing, because only logins on the list from step 6 can.
 
 ### Step 4. Copy the project's details
 
@@ -77,14 +77,14 @@ These four values are not secret. The PIN and the security rules protect the dat
 ### Step 5. Create the family login
 
 1. In **Authentication**, open the **Users** tab and choose **Add user**.
-2. For the email, make up an address that does not exist, such as `tray-` and some random letters, then `@example.com`. Nothing is ever sent to it.
+2. For the email, make up an address that does not exist, such as `tray-` and some random letters, then `@example.com`. Nothing is ever sent to it. **Never use a name.** This address is part of the website's code, where anyone can read it.
 3. For the password, type your **8-digit PIN**. Avoid birthdays, phone numbers and patterns such as 12345678.
 4. Copy the made-up address into the last line of `.env.local`.
 5. In the list of users, copy the **User UID** of the new user. You need it next.
 
 ### Step 6. Say which family the login opens
 
-1. In **Firestore Database**, choose **Start collection**. Name it `access`.
+1. Go back to **Databases & Storage**, then **Firestore**. Choose **Start collection**. Name it `access`.
 2. For the document ID, paste the **User UID** from step 5.
 3. Add one field. Name: `familyId`. Type: string. Value: `family-` and some random letters.
 4. Save.
@@ -99,7 +99,9 @@ The site makes a device wait for 60 seconds after 5 wrong PINs, and Google block
 
 If the page will not let you change it, skip this step.
 
-### Step 8. Publish
+### Step 8. Publish the security rules
+
+These decide who can read and save your family's data. Run this again only if `firestore.rules` changes.
 
 1. Sign in to Firebase from the Terminal. A browser window opens.
 
@@ -113,15 +115,25 @@ If the page will not let you change it, skip this step.
    npx firebase use --add
    ```
 
-3. Publish the site and its security rules.
+3. Publish the rules.
 
    ```bash
-   npm run deploy
+   npm run deploy:rules
    ```
 
-The Terminal shows the web address when it finishes. Run the last command again whenever the site changes.
+### Step 9. Put the website on Netlify
 
-### Step 9. Set up each device
+1. Go to `app.netlify.com`, sign in with GitHub, and choose to add a new project from an existing repository.
+2. Pick this repository and the `main` branch. The build settings fill themselves in from [netlify.toml](netlify.toml).
+3. Choose a project name. It becomes the web address, for example `element-tray.netlify.app`. Anyone can see it, so **never use a child's name**.
+4. Add the environment variables. Choose **Import from a .env file** and paste the five lines that start with `VITE_` from `.env.local`. Do not mark them as secret: they are part of the website's code.
+5. Deploy.
+
+If the site opens but says "Firebase is not set up yet", the variables are missing. Add them in **Project configuration**, **Environment variables**, then deploy again.
+
+From then on, every change merged into `main` goes online by itself. The free plan has 300 credits a month, and each of these uses 15.
+
+### Step 10. Set up each device
 
 1. Open the web address and enter the PIN. A device asks for it once.
 2. On an iPad, tap **Share**, then **Add to Home Screen**. Open the site from that icon from then on. It works without internet, and the iPad is less likely to clear its saved data.
@@ -133,7 +145,7 @@ No progress is lost.
 
 1. In **Authentication**, **Users**, delete the family login.
 2. Add a user again with the **same made-up address** and a **new PIN**. Copy its new User UID.
-3. In **Firestore Database**, open `access` and note the `familyId` value.
+3. In **Firestore**, open `access` and note the `familyId` value.
 4. Add a document whose ID is the new User UID, with the same `familyId`. Then delete the old document.
 
 Every device asks for the new PIN within about an hour.
