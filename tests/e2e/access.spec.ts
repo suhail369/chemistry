@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { addChildren, enterPin, expect, finish, finishPack2, finishPack3, lesson, next, open, play, startIodine, startMetals, startPack2, startPack3, test } from './helpers'
+import { addChildren, enterPin, expect, finish, finishPack2, finishPack3, finishPack4, lesson, next, open, play, startChromium, startIodine, startMetals, startPack2, startPack3, startPack4, test } from './helpers'
 
 const problems = async (page: Page, where: string) => {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
@@ -12,6 +12,7 @@ const still = (page: Page) => page.emulateMedia({ reducedMotion: 'reduce' })
 const PLACES = [
   ['Pack 1', async () => {}], ['Pack 2', startPack2], ['the metals', startMetals], ['the Pack 2 challenge', finishPack2],
   ['Pack 3', startPack3], ['iodine and fluorine', startIodine], ['the Pack 3 challenge', finishPack3],
+  ['Pack 4', startPack4], ['chromium and nickel', startChromium], ['the Pack 4 challenge', finishPack4],
 ] as const
 
 for (const [place, start] of PLACES) test(`no accessibility faults in a session: ${place}`, async ({ page, family }) => {
@@ -58,9 +59,9 @@ test('no accessibility faults on the other pages', async ({ page, family }) => {
   await page.getByRole('button', { name: 'N', exact: true }).click()
   await expect(page.getByRole('button', { name: 'N', exact: true })).toBeFocused()
   found.push(...await problems(page, 'find'))
-  await page.getByRole('link', { name: /Nickel/ }).click()
+  await page.getByRole('link', { name: /Niobium/ }).click()
   await page.locator('dialog').waitFor()
-  await expect(page.getByText('Nickel is a metal.')).toBeVisible()
+  await expect(page.getByText('Niobium is a metal.')).toBeVisible()
   found.push(...await problems(page, 'card'))
   await page.goto('/parent')
   await enterPin(page)

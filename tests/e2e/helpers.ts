@@ -4,11 +4,12 @@ import { test as base, expect, type Page } from '@playwright/test'
 import pack1 from '../../src/content/periodic-table/packs/pack-1'
 import pack2 from '../../src/content/periodic-table/packs/pack-2'
 import pack3 from '../../src/content/periodic-table/packs/pack-3'
+import pack4 from '../../src/content/periodic-table/packs/pack-4'
 import { seed } from '../../scripts/seed-emulator.mjs'
 
 const { pin } = JSON.parse(readFileSync('scripts/local-family.json', 'utf8')) as { pin: string }
 const ELEMENTS = JSON.parse(readFileSync('src/content/periodic-table/elements.json', 'utf8')) as { number: number; symbol: string; name: string; row: number; col: number }[]
-const PACKS = [pack1, pack2, pack3]
+const PACKS = [pack1, pack2, pack3, pack4]
 const LESSONS = PACKS.flatMap((p) => p.elements)
 const ROOT = 'http://127.0.0.1:8181'
 const DB = 'projects/demo-element-tray/databases/(default)/documents'
@@ -86,7 +87,7 @@ export const startPack3 = async (family: Family, child: string) => {
   await startPack2(family, child)
   await rememberPack(family, child, pack2, 12, true)
 }
-/** Next up: magnesium's lesson is behind them, then iodine and fluorine. */
+/** Next up: iodine, then fluorine. */
 export const startIodine = async (family: Family, child: string) => {
   await startPack3(family, child)
   await rememberPack(family, child, pack3, 12, false, 3)
@@ -95,6 +96,22 @@ export const startIodine = async (family: Family, child: string) => {
 export const finishPack3 = async (family: Family, child: string) => {
   await startPack3(family, child)
   await rememberPack(family, child, pack3, 12, false)
+}
+
+/** Next up: the first lesson of Pack 4. */
+export const startPack4 = async (family: Family, child: string) => {
+  await startPack3(family, child)
+  await rememberPack(family, child, pack3, 12, true)
+}
+/** Next up: chromium, then nickel. */
+export const startChromium = async (family: Family, child: string) => {
+  await startPack4(family, child)
+  await rememberPack(family, child, pack4, 12, false, 3)
+}
+/** Next up: the Pack 4 challenge. */
+export const finishPack4 = async (family: Family, child: string) => {
+  await startPack4(family, child)
+  await rememberPack(family, child, pack4, 12, false)
 }
 
 export async function saved(family: Family, child: string, kind: 'sessions' | 'progress'): Promise<any[]> {

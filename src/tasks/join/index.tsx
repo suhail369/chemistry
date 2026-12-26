@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Scene } from '../../art/scenes'
 import { child } from '../../text/en'
 import { Draggable } from '../../ui/Draggable'
@@ -15,9 +15,6 @@ const join: TaskType<JoinData> = {
     const { art, parts, tiles } = task.data
     const [picked, setPicked] = useState<string | null>(null)
     const [chosen, setChosen] = useState<string[]>([])
-    const bowl = useRef<HTMLButtonElement>(null)
-    // On a phone the feedback could cover the bowl, just when something happens in it.
-    useEffect(() => { if (results) bowl.current?.scrollIntoView({ block: 'nearest' }) }, [results])
     // Once answered, the bowl shows the two that really join.
     const inBowl = (results ? parts : chosen).map((item) => tiles.find((t) => t.item === item)!)
 
@@ -39,7 +36,7 @@ const join: TaskType<JoinData> = {
               </Draggable>
             ))}
           </div>
-          <button ref={bowl} type="button" className={`bowl${picked ? ' is-open' : ''}${results ? ' is-joined' : ''}`} data-drop="bowl" disabled={!!results} onClick={() => drop(picked)}>
+          <button type="button" className={`bowl${picked ? ' is-open' : ''}${results ? ' is-joined' : ''}`} data-drop="bowl" disabled={!!results} onClick={() => drop(picked)}>
             <span className="hidden">{child.task.bowl} </span>
             <Scene name={art} on={!!results} />
             <span className="bowl-tiles">

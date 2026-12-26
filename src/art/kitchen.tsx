@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Frame, INK, PAPER, range, type SceneProps } from './frame'
 
 /** Drawings for Pack 3, "Kitchen and bathroom". */
@@ -213,12 +214,18 @@ const Grab = ({ on }: SceneProps) => (
   </Frame>
 )
 
-const SaltBowl = ({ on }: SceneProps) => (
-  <Frame sky="#2b7468" on={on}>
+/** The mixing bowl for "Make it". What the two elements make rises out of it. */
+export const Bowl = ({ on, sky, fill, stripe, children }: SceneProps & { sky: string; fill: string; stripe: string; children: ReactNode }) => (
+  <Frame sky={sky} on={on}>
     <rect y="204" width="320" height="36" fill="#8a5a3a" />
-    <g className="salt-pile"><path d="M76 158q84-92 168 0z" fill={SALT} {...ink} strokeWidth={4} /><path d="M112 144l6-5M138 126l6-4M176 128l7 4M204 146l6 4M156 142h7" stroke="#b9c6cc" strokeWidth="5" strokeLinecap="round" /></g>
-    <path d="M44 154h232q-6 62-72 64h-88q-66-2-72-64z" fill="#ffb92e" {...ink} /><path d="M54 176h212l-4 12H58z" fill="#d63d2e" /><path d="M44 154h232q-6 62-72 64h-88q-66-2-72-64z" fill="none" {...ink} /><path d="M36 154h248" {...ink} strokeWidth={9} />
+    <g className="bowl-pile">{children}</g>
+    <path d="M44 154h232q-6 62-72 64h-88q-66-2-72-64z" fill={fill} {...ink} /><path d="M54 176h212l-4 12H58z" fill={stripe} /><path d="M44 154h232q-6 62-72 64h-88q-66-2-72-64z" fill="none" {...ink} /><path d="M36 154h248" {...ink} strokeWidth={9} />
   </Frame>
+)
+const SaltBowl = ({ on }: SceneProps) => (
+  <Bowl sky="#2b7468" fill="#ffb92e" stripe="#d63d2e" on={on}>
+    <path d="M76 158q84-92 168 0z" fill={SALT} {...ink} strokeWidth={4} /><path d="M112 144l6-5M138 126l6-4M176 128l7 4M204 146l6 4M156 142h7" stroke="#b9c6cc" strokeWidth="5" strokeLinecap="round" />
+  </Bowl>
 )
 
 export const KITCHEN_SCENES = {

@@ -109,7 +109,8 @@ export function challengeTasks(pack: PackContent, ctx: MakeContext): Task[] {
       const problem = pack.problems.find((p) => p.id === t.problem)!
       return makeProblem(problem, taskItem(problem.item), ctx)
     }
-    if ('sort' in t) return makeSort(pack.sorts.find((s) => s.id === t.sort)!, [], ctx)
+    // A story can reuse the sort from an earlier pack.
+    if ('sort' in t) return makeSort(PACKS.flatMap((p) => p.sorts).find((s) => s.id === t.sort)!, pack.elements.map((e) => taskItem(e.id)), ctx)
     if ('join' in t) return makeJoin(pack.joins!.find((j) => j.id === t.join)!, ctx)
     return taskType(t.type).make(taskItem(t.item), { ...ctx, prompt: t.prompt })
   }).filter((t) => t !== null)
