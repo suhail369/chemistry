@@ -11,9 +11,11 @@ Phase 1 covers the periodic table. A child who finishes it should still know 30 
 | 1. Plan | Page map, data structure, wireframes, helium's exact words | Approved |
 | 2. Pack 1 | Hydrogen, helium, nitrogen, oxygen and neon, working from start to finish | Built and live |
 | 3. All 30 starters | Packs 2 to 6, three table views, hot and cold slider | Built and live |
-| 4. Finish | Full parent section, sounds, full offline and accessibility checks | Sounds are live. **The rest is built, waiting for approval** |
+| 4. Finish | Full parent section, sounds, full offline and accessibility checks | Built and live |
 
-The design is in [docs/checkpoint-1-plan.md](docs/checkpoint-1-plan.md).
+**Phase 1 is complete.** Its design is in [docs/checkpoint-1-plan.md](docs/checkpoint-1-plan.md).
+
+**Phase 2, "Inside the atom", is planned but not built.** The approved plan is in [docs/phase-2-plan.md](docs/phase-2-plan.md). Building starts once both children meet the Phase 1 measure: at least 80% right on first answers about elements not seen for 16 days or more.
 
 ## Try it on this computer
 
@@ -182,7 +184,7 @@ Every device asks for the new PIN within about an hour.
 | `src/text` | All interface wording |
 | `src/pages`, `src/ui`, `src/art` | Screens, shared parts, illustrations |
 
-To add a pack, add one file to `src/content/periodic-table/packs`, and its drawings and Pack Challenge picture to `src/art`. The tests name anything that is missing. To add a phase, add its content beside `periodic-table` and reuse the tasks.
+To add a pack, add one file to `src/content/periodic-table/packs`, and its drawings and Pack Challenge picture to `src/art`. The tests name anything that is missing. To add a phase, add its content beside `periodic-table` and reuse the tasks. The session, Home and parent pages must also be changed, because today they use only the Phase 1 packs.
 
 | Command | What it checks |
 |---|---|
