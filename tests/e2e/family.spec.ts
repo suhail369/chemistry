@@ -82,7 +82,14 @@ test('the Pack Challenge can be missed today and passed tomorrow', async ({ page
     await play(page, 'Asha')
   }
   let n = 0
-  await finish(page, { wrong: (_, kind) => kind !== 'choose' && ++n <= 3 })
+  const results = async () => (await saved(family, 'asha', 'sessions')).map((s) => s.challenge?.passed).filter((x) => x !== undefined).sort()
+  let savedEarly = false
+  await finish(page, { wrong: (_, kind) => kind !== 'choose' && ++n <= 3, look: async (name) => {
+    if (savedEarly || !name.endsWith('-ask') || !(await page.locator('.runner-side .again').count())) return
+    await expect.poll(results).toEqual([false])
+    savedEarly = true
+  } })
+  expect(savedEarly).toBe(true) // The result is safe while the repeats are still on screen.
   await expect(page.getByText("Nearly ready. Let's look at these again.")).toBeVisible()
   await setDay(page, 3)
   await page.goto('/')
@@ -90,7 +97,7 @@ test('the Pack Challenge can be missed today and passed tomorrow', async ({ page
   await finish(page)
   await expect(page.getByText('The shop is open!')).toBeVisible()
   await expect(page.getByText('A new pack is ready.')).toHaveCount(0) // Pack 2 does not exist yet.
-  await expect.poll(async () => (await saved(family, 'asha', 'sessions')).map((s) => s.challenge?.passed).filter((x) => x !== undefined).sort()).toEqual([false, true])
+  await expect.poll(results).toEqual([false, true])
 })
 
 test('two devices on the same day both count', async ({ page, browser, family }) => {

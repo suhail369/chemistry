@@ -5,7 +5,7 @@ import { FamilyContext, PlayerContext } from '../app/context'
 import { child as t } from '../text/en'
 import { stopSpeaking } from './speech'
 
-/** Always shows who is playing, so nobody plays on a brother's progress by mistake. */
+/** Always shows who is playing, so nobody plays on someone else's progress by mistake. */
 export function TopBar({ middle, home = true }: { middle?: ReactNode; home?: boolean }) {
   const player = useContext(PlayerContext)
   const family = useContext(FamilyContext)

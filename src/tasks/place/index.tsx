@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ELEMENTS } from '../../content'
 import { child } from '../../text/en'
 import { Draggable } from '../../ui/Draggable'
 import { PeriodicGrid } from '../../ui/PeriodicGrid'
@@ -22,6 +23,9 @@ const place: TaskType<PlaceData> = {
       setChose(id)
       onAnswer([{ item: task.item, right: id === key(answer), chose: null }])
     }
+    const symbolAt = (c: { row: number; col: number }) => ELEMENTS.find((e) => key(e) === key(c))!.symbol
+    // Starts at the middle place, never at the right one on purpose. After an answer it shows the right one.
+    const middle = [...cells].sort((a, b) => a.col - b.col)[Math.floor(cells.length / 2)]
     const bench = (
       <div className="bench">
         {results ? <span className="tile tile-big tile-gone" aria-hidden="true" /> : (
@@ -35,7 +39,7 @@ const place: TaskType<PlaceData> = {
     return (
       <div className="task task-place">
         <Say as="h1" lines={task.prompt} />
-        <PeriodicGrid label={child.table.title} tools={bench} tile={(e) => {
+        <PeriodicGrid label={child.table.title} tools={bench} startAt={symbolAt(results ? answer : middle)} marks={cells.map(symbolAt)} tile={(e) => {
           const id = key(e)
           if (results && id === key(answer)) return <span className="tile landed-home"><TileFace symbol={tile.symbol} number={tile.number} /></span>
           const n = cells.findIndex((c) => key(c) === id)

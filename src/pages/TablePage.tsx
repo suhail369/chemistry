@@ -46,7 +46,7 @@ export function TablePage() {
     <div className="page page-table">
       <TopBar middle={<h1 className="page-title">{t.title}</h1>} />
       <main className="stage stage-table">
-        <PeriodicGrid roving toolsFirst tools={tools} label={t.title} startAt={letter ? ELEMENTS.find((e) => e.symbol[0] === letter)!.symbol : undefined} key={letter ?? ''} tile={(e, tabIndex) => {
+        <PeriodicGrid roving tools={tools} label={t.title} startAt={letter ? ELEMENTS.find((e) => e.symbol[0] === letter)!.symbol : undefined} key={letter ?? ''} tile={(e, tabIndex) => {
           const stage = stageOf(progress[e.id])
           const hidden = !!letter && e.symbol[0] !== letter
           return (

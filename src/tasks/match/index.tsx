@@ -37,9 +37,12 @@ const match: TaskType<MatchData> = {
             const state = !results ? (picked ? ' is-open' : '') : t.id === answer ? ' is-right' : t.id === chose ? ' is-picked-wrong' : ' is-faded'
             return (
               <button key={t.id} type="button" data-drop={t.id} className={`card-option${state}`} disabled={!!results} onClick={() => drop(t.id)}>
-                <Scene name={t.art!} on={!!results && t.id === answer} />
+                <span className="card-picture">
+                  <Scene name={t.art!} on={!!results && t.id === answer} />
+                  {results && t.id === answer && <span className="tile landed" aria-hidden="true"><TileFace symbol={tile.symbol} number={tile.number} /></span>}
+                </span>
                 <span className="card-label">{t.label}</span>
-                {results && t.id === answer && <><span className="tick"><Icon name="check" /></span><span className="tile landed" aria-hidden="true"><TileFace symbol={tile.symbol} number={tile.number} /></span></>}
+                {results && t.id === answer && <span className="tick"><Icon name="check" /></span>}
               </button>
             )
           })}

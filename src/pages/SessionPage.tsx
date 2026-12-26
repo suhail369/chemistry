@@ -44,7 +44,7 @@ export function SessionPage() {
   const [tasks, setTasks] = useState<QueuedTask[]>(() => (stage === 'remember' ? makeReview() : []))
   const [missed, setMissed] = useState<ItemId[]>([])
   const [touched, setTouched] = useState<ItemId[]>([])
-  const [firstTry, setFirstTry] = useState(0)
+  const challenge = useRef({ done: 0, right: 0 }) // First answers only. Repeats never count.
   const [outcome, setOutcome] = useState<'none' | 'passed' | 'again'>('none')
   const [longTerm, setLongTerm] = useState<ItemId[]>([])
 
@@ -93,7 +93,13 @@ export function SessionPage() {
     setTouched((t) => [...new Set([...t, ...results.map((r) => r.item)])])
     setMissed((m) => [...new Set([...m, ...results.filter((r) => !r.right).map((r) => r.item)])])
     setLongTerm((l) => [...l, ...results.map((r) => r.item).filter((i) => isElement(i) && after[i]?.longTerm && !before[i]?.longTerm)])
-    if (results.every((r) => r.right)) setFirstTry((n) => n + 1)
+    if (step === 'challenge') {
+      const c = challenge.current
+      c.done++
+      if (results.every((r) => r.right)) c.right++
+      // Saved with the last first answer, so leaving during the repeats cannot lose it.
+      if (c.done === tasks.length) rec.challenge({ pack: pack!.id, right: c.right, total: c.done, passed: c.right >= CHALLENGE_PASS })
+    }
   }
 
   const inChallenge = stage === 'story' || stage === 'challenge' || outcome !== 'none'
@@ -127,7 +133,8 @@ export function SessionPage() {
             <Shop ready={0} />
             <Say as="h1" lines={story.opening} />
             <button type="button" className="go" onClick={() => {
-              setFirstTry(0); setMissed([]); setTouched([])
+              challenge.current = { done: 0, right: 0 }
+              setMissed([]); setTouched([])
               setTasks(challengeTasks(PACKS.find((p) => p.id === pack!.id)!, context()).map((task) => ({ task, step: 'challenge' })))
               setStage('challenge')
             }}>{child.letsGo}<Icon name="next" /></button>
@@ -136,9 +143,7 @@ export function SessionPage() {
 
         {stage === 'challenge' && (
           <TaskRunner key="challenge" tasks={tasks} onAnswer={onAnswer} side={(done) => <Shop ready={done} />} onDone={() => {
-            const passed = firstTry >= CHALLENGE_PASS
-            rec.challenge({ pack: pack!.id, right: firstTry, total: tasks.length, passed })
-            setOutcome(passed ? 'passed' : 'again')
+            setOutcome(challenge.current.right >= CHALLENGE_PASS ? 'passed' : 'again')
             finish()
           }} />
         )}

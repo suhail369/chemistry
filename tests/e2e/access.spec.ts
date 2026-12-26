@@ -115,15 +115,31 @@ for (const [name, width, height] of [['tablet', 1024, 700], ['tablet upright', 7
       }), [selector, least] as const)
       if (r.wide > 0) faults.push(`${where}: page is ${r.wide}px too wide`)
       if (r.small.length) faults.push(`${where}: ${JSON.stringify(r.small)}`)
-      if (r.tall > 60 && width >= 1024) faults.push(`${where}: ${r.tall}px too tall`)
+      // Finding by picture sits under the whole table, so that page may scroll.
+      if (r.tall > 60 && width >= 1024 && where !== 'find') faults.push(`${where}: ${r.tall}px too tall`)
     }
     await check('players', '.player', 64)
     await page.getByRole('button', { name: 'Asha' }).click()
     await page.getByRole('link', { name: "Let's go" }).click()
     const seen = new Set<string>()
-    await finish(page, { look: async (where) => { if (where !== 'lesson' && seen.has(where)) return; seen.add(where); await check(where, LARGE, 64) } })
+    await finish(page, { look: async (where) => {
+      if (where === 'home' || where === 'place-ask') {
+        // The tile and at least one place for it show together, without panning or scrolling.
+        await expect(page.locator('.draggable')).toBeInViewport({ ratio: 1 })
+        await expect.poll(() => page.locator('.home-cell').evaluateAll((els) => els.some((e) => { const b = e.getBoundingClientRect(); return b.left >= -8 && b.right <= innerWidth + 8 && b.top >= 0 && b.bottom <= innerHeight }))).toBe(true)
+      }
+      if (where !== 'lesson' && seen.has(where)) return
+      seen.add(where)
+      await check(where, LARGE, 64)
+    } })
     await page.getByRole('link', { name: 'Explore the table' }).click()
     await check('table', '.tile-cell', 44)
+    await page.getByRole('button', { name: 'Find' }).click()
+    await check('find', '.finder-letters button', 36)
+    const letters = page.locator('.finder-letters button')
+    for (const i of [0, 7, 12, (await letters.count()) - 1]) await expect(letters.nth(i)).toBeInViewport({ ratio: 1 })
+    await page.getByRole('button', { name: 'O', exact: true }).click()
+    await expect(page.locator('[data-symbol=O]')).toBeInViewport({ ratio: 1 })
     expect([...new Set(faults)]).toEqual([])
   })
 }

@@ -117,7 +117,7 @@ function HomeScreen({ id, met, next }: PartProps) {
     <section className="paper paper-task">
       <div className="task task-place">
         <Say as="h1" live lines={home ? [child.home.lives(e.number)] : [child.home.drag(e.symbol)]} />
-        <PeriodicGrid label={child.table.title} tools={bench} tile={(x) => {
+        <PeriodicGrid label={child.table.title} tools={bench} startAt={e.symbol} marks={[e.symbol]} tile={(x) => {
           if (x.id === id) return home
             ? <span className="tile landed-home"><TileFace symbol={x.symbol} number={x.number} /></span>
             : <button type="button" data-drop="home" className={`home-cell is-only${picked ? ' is-open' : ''}`} aria-label={child.home.lives(x.number)} onClick={drop} />

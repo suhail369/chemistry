@@ -1,4 +1,4 @@
-# Chemistry
+# Element Tray
 
 A chemistry learning site for two children aged 9 to 13, used at home in sessions of about 10 minutes.
 
@@ -6,36 +6,165 @@ Phase 1 covers the periodic table. A child who finishes it should still know 30 
 
 ## Status
 
-**Checkpoint 1 of 4: the plan is written and waiting for approval.** There is no website to run yet.
-
 | Checkpoint | What it delivers | Status |
 |---|---|---|
-| 1. Plan | Page map, data structure, wireframes, helium's exact words | Waiting for approval |
-| 2. Pack 1 | Hydrogen, helium, nitrogen, oxygen and neon, working from start to finish | Not started |
+| 1. Plan | Page map, data structure, wireframes, helium's exact words | Approved |
+| 2. Pack 1 | Hydrogen, helium, nitrogen, oxygen and neon, working from start to finish | **Built, waiting for approval** |
 | 3. All 30 starters | Packs 2 to 6, three table views, hot and cold slider | Not started |
-| 4. Finish | Full parent section, sounds, offline use, accessibility check | Not started |
+| 4. Finish | Full parent section, sounds, full offline and accessibility checks | Not started |
 
-## Read the plan
+The design is in [docs/checkpoint-1-plan.md](docs/checkpoint-1-plan.md).
 
-[docs/checkpoint-1-plan.md](docs/checkpoint-1-plan.md)
+## Try it on this computer
 
-Start with section 1, which lists the decisions needed before building starts.
+This uses a pretend database. It needs no Firebase account and never touches real data.
 
-## How it will work
+**You need** Node 22.12 or newer, and Java 21 or newer (the pretend database runs on Java).
 
-Each session has three steps:
+1. Install the parts. Once is enough.
 
-1. **Remember:** up to 6 quick questions about elements from earlier days.
-2. **Learn:** up to 3 new elements, four short screens each.
-3. **Show what you know:** 5 hands-on tasks.
+   ```bash
+   npm install
+   ```
 
-Elements come back after 1, 3, 7, 16 and 35 days. A parent section shows what each child has learned and what needs help.
+2. Start the site.
 
-## Built with
+   ```bash
+   npm start
+   ```
 
-React, TypeScript and Vite. Firebase provides PIN sign-in, data and hosting on its free plan.
+3. Open `http://localhost:5180`. The test PIN is in [scripts/local-family.json](scripts/local-family.json). It works only here.
+4. Add two children. Any names will do. Practice progress stays on this computer, in a folder called `emulator-data` that is never uploaded. Delete that folder to start again.
+5. To see what comes back on later days, open **Parent**, enter the test PIN, and press **Next day** in the yellow box. That box exists only in this test version.
+6. To stop, press `Control` and `C` together in the Terminal.
 
-Setup steps for running the site and connecting Firebase will be added here at Checkpoint 2, once there is something to run.
+This address works only on the computer that runs it. To use iPads, put the site online first.
+
+## Put it online with Firebase
+
+You do this once. It takes about 30 minutes and stays on the free plan, so no card is needed. Button names in the Firebase console change now and then, so a label may differ slightly.
+
+### Step 1. Create the project
+
+1. Go to `console.firebase.google.com` and sign in with your Google account.
+2. Choose **Create a project**. Name it `element-tray`.
+3. Look at the project ID under the name. It becomes the web address, for example `element-tray.web.app`. If that ID is taken, pick another. You cannot change it later.
+4. Turn **Google Analytics off**, then create the project.
+
+### Step 2. Create the database
+
+1. In the left menu, open **Firestore Database** and choose **Create database**.
+2. Choose the **Standard** edition if asked.
+3. For the location, choose **asia-south1 (Mumbai)**. This cannot be changed later.
+4. Choose **production mode**, then create it.
+
+### Step 3. Turn on PIN sign-in
+
+1. Open **Authentication** and choose **Get started**.
+2. Under **Sign-in method**, choose **Email/Password**. Turn on the first switch only, then save.
+3. Open the **Settings** tab, then **User actions**. Untick **Enable create (sign-up)**. Now nobody else can make a login.
+
+### Step 4. Copy the project's details
+
+1. Click the gear beside **Project Overview**, then **Project settings**.
+2. Under **Your apps**, click the web icon `</>`. Name the app `Element Tray` and register it.
+3. You will see a block of code with four values you need: `apiKey`, `authDomain`, `projectId` and `appId`.
+4. In this project's folder, make a copy of `.env.example` and name the copy `.env.local`.
+5. Paste each value after its matching `=` sign. Leave the last line for step 5.
+
+These four values are not secret. The PIN and the security rules protect the data.
+
+### Step 5. Create the family login
+
+1. In **Authentication**, open the **Users** tab and choose **Add user**.
+2. For the email, make up an address that does not exist, such as `tray-` and some random letters, then `@example.com`. Nothing is ever sent to it.
+3. For the password, type your **8-digit PIN**. Avoid birthdays, phone numbers and patterns such as 12345678.
+4. Copy the made-up address into the last line of `.env.local`.
+5. In the list of users, copy the **User UID** of the new user. You need it next.
+
+### Step 6. Say which family the login opens
+
+1. In **Firestore Database**, choose **Start collection**. Name it `access`.
+2. For the document ID, paste the **User UID** from step 5.
+3. Add one field. Name: `familyId`. Type: string. Value: `family-` and some random letters.
+4. Save.
+
+### Step 7. Slow down PIN guessing
+
+The site makes a device wait for 60 seconds after 5 wrong PINs, and Google blocks unusual activity. This step adds a stricter limit.
+
+1. Go to `console.cloud.google.com` and choose the same project at the top.
+2. Search for **Identity Toolkit API**, open it, then open **Quotas**.
+3. Find the limit for signing in with a password, per minute. Lower it to 60.
+
+If the page will not let you change it, skip this step.
+
+### Step 8. Publish
+
+1. Sign in to Firebase from the Terminal. A browser window opens.
+
+   ```bash
+   npx firebase login
+   ```
+
+2. Connect this folder to your project. Pick it from the list, and type `default` when asked for a nickname.
+
+   ```bash
+   npx firebase use --add
+   ```
+
+3. Publish the site and its security rules.
+
+   ```bash
+   npm run deploy
+   ```
+
+The Terminal shows the web address when it finishes. Run the last command again whenever the site changes.
+
+### Step 9. Set up each device
+
+1. Open the web address and enter the PIN. A device asks for it once.
+2. On an iPad, tap **Share**, then **Add to Home Screen**. Open the site from that icon from then on. It works without internet, and the iPad is less likely to clear its saved data.
+3. In **Parent**, tap each name under **Check the voice**, and listen for any that sound wrong.
+
+## If you forget or change the PIN
+
+No progress is lost.
+
+1. In **Authentication**, **Users**, delete the family login.
+2. Add a user again with the **same made-up address** and a **new PIN**. Copy its new User UID.
+3. In **Firestore Database**, open `access` and note the `familyId` value.
+4. Add a document whose ID is the new User UID, with the same `familyId`. Then delete the old document.
+
+Every device asks for the new PIN within about an hour.
+
+## Good to know
+
+- **Metals.** Boron, silicon, germanium, arsenic, antimony, tellurium and polonium count as metalloids, following PubChem. The site says each is "almost a metal". Sources differ on this list.
+- **Unknown facts.** Elements 104 to 118, and a few very rare ones, have too little checked data. Their cards say so.
+- **Spelling.** Names follow IUPAC: aluminium and caesium.
+- **Sources.** Every checked fact in a lesson names its source in the content files. The full list is in [src/content/sources.ts](src/content/sources.ts).
+
+## For whoever changes the code
+
+| Folder | What is in it |
+|---|---|
+| `src/engine` | Dates, review schedule, session planning, reports |
+| `src/content` | Elements, packs, lessons, facts and sources, as data |
+| `src/tasks` | One folder per task type. New folders are found automatically |
+| `src/data` | Firebase, saving, PIN |
+| `src/text` | All interface wording |
+| `src/pages`, `src/ui`, `src/art` | Screens, shared parts, illustrations |
+
+To add a pack, add one file to `src/content/periodic-table/packs`. To add a phase, add its content beside `periodic-table` and reuse the tasks.
+
+| Command | What it checks |
+|---|---|
+| `npm test` | Content, schedule, session planning, saving |
+| `npm run test:rules` | Security rules, in a pretend database |
+| `npm run test:e2e` | Whole sessions in a browser, two devices, offline, accessibility, screen sizes |
+
+Stop `npm start` before running the last two, because they use the same pretend database.
 
 ## Privacy
 
@@ -43,6 +172,6 @@ This repository is public. Never add any of these to it:
 
 - a child's name, photo or progress
 - the family PIN, or anyone's email address
-- a Firebase service account key, or any `.env` file
+- a Firebase service account key, or any `.env` file except `.env.example`
 
 Names and progress are stored only in the family's own database, which opens with a family PIN. The site has no ads, analytics or tracking.

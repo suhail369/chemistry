@@ -1,6 +1,6 @@
 # Checkpoint 1: the plan
 
-Phase 1 of a chemistry learning site for two children. This phase covers the periodic table only. No code has been written yet.
+Phase 1 of a chemistry learning site for two children. This phase covers the periodic table only. The plan was approved with every recommendation, and section 5 now matches what was built for Checkpoint 2.
 
 This repository is public, so the children appear here as Child 1 and Child 2. No names, email addresses or PINs are stored in it.
 
@@ -85,7 +85,7 @@ The Firebase emulator lets me test against a pretend database instead of real da
 
 | Found | What I will do |
 |---|---|
-| **None of the 30 starters is a liquid at 25 °C.** Only bromine and mercury are, by PubChem's data. | Teach "liquid" with ice, water and steam. Element sorting uses solid and gas only. |
+| **None of the 30 starters is a liquid at 25 °C.** Only bromine and mercury are, by PubChem's data. | Teach "liquid" with ice, water and air. Element sorting uses solid and gas only. |
 | **Neon is lighter than air too**, not only hydrogen and helium. | A floating-balloon task never offers hydrogen or neon beside helium. |
 | **The Sun contains a lot of helium**, although hydrogen is its main fuel. | The Sun is never a wrong answer in a helium task. |
 | **Water contains both hydrogen and oxygen.** | Water is never an answer when both are choices. |
@@ -194,21 +194,19 @@ families/{familyId}
 
   children/{childId}
     schemaVersion, name, colour, picture, hidden, createdAt
-    settings: { sound, autoRead, newPerDay, startingPoint }
-    tricks:   { "pt.He": ["balloon", "sun"] }        "My trick" pictures
-
-    phases/{phaseId}                   For example "periodic-table"
-      schemaVersion, openPack, passedPacks[]
+    settings: { autoRead, newPerDay }  Checkpoint 4 adds sound and startingPoint
+    tricks:   { "pt.He": ["kite", "star"] }          "My trick" pictures
 
     progress/{itemId}                  For example "pt.He" or "pt.idea.atoms"
-      schemaVersion, phase, box, longTerm, nextReview,
-      lastAnswered, lastSeen, timesMissed, answersApplied
+      schemaVersion, phase, item, box, longTerm, nextReview,
+      lastAnswered, lastSeen, missedOn, timesMissed, answersApplied
 
     sessions/{sessionId}
-      schemaVersion, phase, kind, deviceId, localDay,
-      start, end, activeMinutes, completed,
-      learned[], seen[],
-      answers[]: { item, taskType, step, box, firstTryRight, daysSinceSeen, at }
+      schemaVersion, id, phase, kind, deviceId, localDay,
+      start, end, activeSeconds, completed,
+      learned[], seen[]: { item, day, at }
+      answers[]: { item, task, step, box, right, chose, daysSinceSeen, day, at }
+      challenge: { pack, right, total, passed, at } or null
 ```
 
 **What I changed from the brief, and why**
@@ -218,12 +216,14 @@ families/{familyId}
 | `access/{loginId}` added | Only a login on this list can open anything. It also lets you replace a forgotten PIN, or add Google sign-in later, without moving data. |
 | `{familyId}` instead of `{parentUid}` | Progress no longer depends on one login. |
 | PIN hash removed | Firebase keeps the PIN in its own sign-in system, so the database never holds it. |
-| `phases/{phaseId}` added | The brief had nowhere to record which packs are open. |
+| `challenge` on the session | Records each Pack Challenge. Which packs are open is worked out from it, so it can never disagree with the sessions. |
+| `chose` on each answer | Shows which two elements a child keeps mixing up. |
+| `missedOn` added | Lets the elements missed yesterday come first today. |
 | `lastSeen` beside `lastAnswered` | Your measure depends on when a child last *saw* an element, not only when they last answered. |
 | `answersApplied` added | If this count differs from the sessions, the app knows to rebuild the progress record. |
 | `tricks` stored on the child | Trick pictures are chosen, not earned. A rebuild from sessions would otherwise erase them. |
 | `localDay` on each session | Review days follow the child's own calendar, not UTC. |
-| `kind` on each session | Separates lessons, challenges, starting-point checks and exploring. |
+| `kind` on each session | Separates playing from exploring the table. |
 
 **Two devices, same child, same day.** Each device writes its own session. When both are online, answers are replayed in time order. If an element was already reviewed that day, a second correct answer does not move it up again. A wrong answer still returns it to box 1.
 
@@ -234,10 +234,10 @@ families/{familyId}
 - Every record has the expected fields, types and sizes.
 - A saved answer cannot be changed later. A session can only grow.
 - Progress cannot be saved for a child who has been deleted.
-- Deleting a child or resetting data needs the PIN again within the last 5 minutes. Firebase itself applies a similar rule to changing the PIN.
+- Nothing can be deleted yet. Checkpoint 4 adds deleting a child, which will need the PIN again within the last 5 minutes.
 - Everything else is refused.
 
-**Deleting a child** needs the internet. The child is first marked as "being deleted", then sessions, progress and phases go, then the child. If the connection drops halfway, the app finishes the job next time.
+**Deleting a child** (Checkpoint 4) needs the internet. The child is first marked as "being deleted", then sessions and progress go, then the child. If the connection drops halfway, the app finishes the job next time.
 
 **Free plan limits.** An answer uses two writes. A session of about 15 answers uses roughly 30, and the free plan allows 20,000 a day.
 

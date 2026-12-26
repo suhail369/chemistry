@@ -20,3 +20,6 @@ private/
 emulator-data/
 .DS_Store
 .claude/settings.local.json
+
+# Local tool settings
+.claude/

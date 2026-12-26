@@ -8,14 +8,16 @@ interface Props {
   label: string
   /** Arrow keys move between the buttons, so Tab does not stop 118 times. */
   roving?: boolean
+  /** On a narrow screen, slides sideways to this element. */
   startAt?: string
-  /** Sits in the empty space at the top of the table, or outside it when the table has to pan. */
+  /** Shown on the small map, so places outside the view can be found. */
+  marks?: string[]
+  /** Sits in the empty space at the top of the table, or above it when the table has to pan. */
   tools?: ReactNode
-  toolsFirst?: boolean
 }
 
 /** The 18-column table. On narrow screens it pans sideways, with a small map, and tiles never shrink. */
-export function PeriodicGrid({ tile, label, roving, startAt, tools, toolsFirst }: Props) {
+export function PeriodicGrid({ tile, label, roving, startAt, marks, tools }: Props) {
   const scroller = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<{ left: number; width: number } | null>(null)
   const [focused, setFocused] = useState(startAt ?? 'H')
@@ -24,12 +26,17 @@ export function PeriodicGrid({ tile, label, roving, startAt, tools, toolsFirst }
     const el = scroller.current!
     const measure = () => setView(el.scrollWidth > el.clientWidth + 4 ? { left: el.scrollLeft / el.scrollWidth, width: el.clientWidth / el.scrollWidth } : null)
     measure()
-    if (startAt) el.querySelector(`[data-symbol="${startAt}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center' })
     el.addEventListener('scroll', measure, { passive: true })
     const watch = new ResizeObserver(measure)
     watch.observe(el)
     return () => { el.removeEventListener('scroll', measure); watch.disconnect() }
-  }, [startAt])
+  }, [])
+
+  // The table can only slide once it is known to be wider than the screen.
+  const panning = !!view
+  useLayoutEffect(() => {
+    if (panning && startAt) scroller.current!.querySelector(`[data-cell="${startAt}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center' })
+  }, [panning, startAt])
 
   const onKeyDown = (e: KeyboardEvent) => {
     const step = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[e.key]
@@ -44,14 +51,13 @@ export function PeriodicGrid({ tile, label, roving, startAt, tools, toolsFirst }
     scroller.current?.querySelector<HTMLElement>(`[data-symbol="${next.symbol}"]`)?.focus()
   }
 
-  const outside = view && tools
   return (
     <div className={`grid-wrap${view ? ' is-panning' : ''}`}>
-      {outside && toolsFirst && tools}
+      {view && tools}
       <div className="grid-scroll" ref={scroller} onKeyDown={onKeyDown}>
         <div className="grid" role="group" aria-label={label}>
           {ELEMENTS.map((e) => (
-            <div key={e.symbol} className="cell" style={{ gridRow: e.row, gridColumn: e.col } as CSSProperties}>
+            <div key={e.symbol} className="cell" data-cell={e.symbol} style={{ gridRow: e.row, gridColumn: e.col } as CSSProperties}>
               {tile(e, !roving || e.symbol === focused ? 0 : -1)}
             </div>
           ))}
@@ -68,11 +74,10 @@ export function PeriodicGrid({ tile, label, roving, startAt, tools, toolsFirst }
           const el = scroller.current!
           el.scrollTo({ left: ((e.clientX - box.left) / box.width) * el.scrollWidth - el.clientWidth / 2, behavior: 'smooth' })
         }}>
-          {ELEMENTS.map((e) => <i key={e.symbol} style={{ gridRow: e.row, gridColumn: e.col }} />)}
+          {ELEMENTS.map((e) => <i key={e.symbol} className={marks?.includes(e.symbol) ? 'is-marked' : undefined} style={{ gridRow: e.row, gridColumn: e.col }} />)}
           <b style={{ left: `${view.left * 100}%`, width: `${view.width * 100}%` }} />
         </div>
       )}
-      {outside && !toolsFirst && tools}
     </div>
   )
 }
