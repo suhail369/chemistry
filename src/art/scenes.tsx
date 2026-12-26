@@ -3,6 +3,7 @@ import { BODY_SCENES, Museum } from './body'
 import { Frame, range, type SceneProps } from './frame'
 import { BUILDER_SCENES, NewBridge } from './builders'
 import { House, KITCHEN_SCENES } from './kitchen'
+import { TREASURE_SCENES, TreasureShip } from './treasure'
 
 const Sun = ({ on }: SceneProps) => (
   <Frame sky="#14324f" on={on}>
@@ -238,7 +239,7 @@ const Shop = ({ ready }: { ready: number }) => {
 
 const SCENES: Record<string, (p: SceneProps) => ReactNode> = {
   sun: Sun, water: Water, balloon: Balloon, air: Air, swimmer: Swimmer, sign: Sign, jar: Jar, gas: Gas, ice: Ice, pour: Pour,
-  'atoms-zoom': AtomsZoom, 'atoms-kinds': AtomsKinds, 'tile-number': TileNumber, column: Column, ...BODY_SCENES, ...KITCHEN_SCENES, ...BUILDER_SCENES,
+  'atoms-zoom': AtomsZoom, 'atoms-kinds': AtomsKinds, 'tile-number': TileNumber, column: Column, ...BODY_SCENES, ...KITCHEN_SCENES, ...BUILDER_SCENES, ...TREASURE_SCENES,
 }
 export const sceneNames = Object.keys(SCENES)
 
@@ -248,7 +249,7 @@ export function Scene({ name, on = true }: { name: string; on?: boolean }) {
 }
 
 /** Pack Challenge pictures. `ready` counts finished tasks, from 0 to 8. */
-const STORIES: Record<string, (p: { ready: number }) => ReactNode> = { shop: Shop, museum: Museum, house: House, 'new-bridge': NewBridge }
+const STORIES: Record<string, (p: { ready: number }) => ReactNode> = { shop: Shop, museum: Museum, house: House, 'new-bridge': NewBridge, 'treasure-ship': TreasureShip }
 export const storyNames = Object.keys(STORIES)
 
 export function StoryPicture({ name, ready }: { name: string; ready: number }) {

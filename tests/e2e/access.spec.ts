@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { addChildren, enterPin, expect, finish, finishPack2, finishPack3, finishPack4, lesson, next, open, play, startChromium, startIodine, startMetals, startPack2, startPack3, startPack4, test } from './helpers'
+import { addChildren, enterPin, expect, finish, finishPack2, finishPack3, finishPack4, finishPack5, lesson, next, open, play, setDay, startChromium, startIodine, startMetals, startPack2, startPack3, startPack4, startPack5, startPlatinum, startThreeSteps, test } from './helpers'
 
 const problems = async (page: Page, where: string) => {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
@@ -13,6 +13,7 @@ const PLACES = [
   ['Pack 1', async () => {}], ['Pack 2', startPack2], ['the metals', startMetals], ['the Pack 2 challenge', finishPack2],
   ['Pack 3', startPack3], ['iodine and fluorine', startIodine], ['the Pack 3 challenge', finishPack3],
   ['Pack 4', startPack4], ['chromium and nickel', startChromium], ['the Pack 4 challenge', finishPack4],
+  ['Pack 5', startPack5], ['platinum and gold', startPlatinum], ['the Pack 5 challenge', finishPack5],
 ] as const
 
 for (const [place, start] of PLACES) test(`no accessibility faults in a session: ${place}`, async ({ page, family }) => {
@@ -199,6 +200,8 @@ test('reads aloud: symbols are spelled, and questions come before their choices'
   await addChildren(family, 'Asha')
   await open(page)
   await play(page, 'Asha')
+  // The voice waits for a sound to end, and this test taps faster than that. sounds.spec.ts checks the two together.
+  await page.getByRole('button', { name: 'Sounds: on' }).click()
   expect(await said()).toEqual([]) // Silent until asked.
   await page.getByRole('button', { name: 'Hear it' }).click()
   expect(await said()).toEqual(['Everything is made of tiny bits called atoms.'])
@@ -212,4 +215,32 @@ test('reads aloud: symbols are spelled, and questions come before their choices'
   expect(all).toContain('The short way to write helium is H, E.')
   expect(all.slice(all.indexOf('Memory clue.'), all.indexOf('Memory clue.') + 3)).toEqual(['Memory clue.', 'H for hydro.', 'Hydro means water.'])
   expect(all.join(' ')).not.toMatch(/\[|\]/)
+})
+
+test('the top bar shows the whole name at every width, and nothing in it overlaps', async ({ page, family }) => {
+  await addChildren(family, 'Lakshmi')
+  await startThreeSteps(family, 'lakshmi')
+  await open(page)
+  await page.getByRole('button', { name: 'Lakshmi' }).click()
+  await setDay(page, 16)
+  const faults: string[] = []
+  for (const place of ['/home', '/periodic-table', '/session']) {
+    await page.goto(place)
+    await page.locator('.who-name').waitFor()
+    if (place === '/session') await expect(page.locator('.steps li')).toHaveCount(3)
+    for (const width of [320, 375, 721, 768, 820, 901, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 800 })
+      faults.push(...await page.evaluate((at) => {
+        const name = document.querySelector<HTMLElement>('.who-name')!
+        const parts = [...document.querySelectorAll<HTMLElement>('.avatar, .who-name, .who .quiet, .topbar-middle > *, .topbar .toggle, .topbar .round')].map((e) => ({ is: e.className, b: e.getBoundingClientRect() }))
+        const found = name.scrollWidth > name.clientWidth ? [`${at}: name is cut`] : []
+        parts.forEach((p, i) => parts.slice(i + 1).forEach((q) => {
+          if (p.b.left < q.b.right - 1 && q.b.left < p.b.right - 1 && p.b.top < q.b.bottom - 1 && q.b.top < p.b.bottom - 1) found.push(`${at}: ${p.is} overlaps ${q.is}`)
+        }))
+        if (parts.some((p) => p.b.right > innerWidth || p.b.left < 0)) found.push(`${at}: off the side`)
+        return found
+      }, `${place} ${width}`))
+    }
+  }
+  expect(faults).toEqual([])
 })

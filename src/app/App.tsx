@@ -13,6 +13,7 @@ import { EditChildPage, OverviewPage, ParentGate } from '../pages/ParentPages'
 import { SessionPage } from '../pages/SessionPage'
 import { TablePage } from '../pages/TablePage'
 import { parent } from '../text/en'
+import { allowSounds } from '../ui/sounds'
 import { stopSpeaking } from '../ui/speech'
 import { FamilyContext, PlayerContext, useFamily, type Player } from './context'
 
@@ -90,6 +91,8 @@ function Playing({ child }: { child: Child }) {
   const latest = useRef<Session[]>([])
   const repaired = useRef(false)
   useEffect(() => store.watchSessions(child.id, (s) => { latest.current = s; setSessions(s) }), [store, child.id])
+
+  useEffect(() => { allowSounds(child.settings.sounds); return () => allowSounds(false) }, [child.settings.sounds])
 
   const player = useMemo<Player | null>(() => {
     if (!sessions) return null

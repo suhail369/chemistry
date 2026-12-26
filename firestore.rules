@@ -22,9 +22,10 @@ service cloud.firestore {
         && c.name is string && c.name.size() >= 1 && c.name.size() <= 24
         && isId(c.colour) && isId(c.picture)
         && c.hidden is bool && c.createdAt is number
-        && c.settings is map && c.settings.keys().hasOnly(['autoRead', 'newPerDay'])
+        && c.settings is map && c.settings.keys().hasOnly(['autoRead', 'newPerDay', 'sounds'])
         && c.settings.autoRead is bool
         && c.settings.newPerDay in [1, 2, 3]
+        && c.settings.get('sounds', true) is bool // Children added before there were sounds do not have it.
         && c.tricks is map && c.tricks.size() <= 200;
     }
 

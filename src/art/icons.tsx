@@ -26,6 +26,8 @@ export const Picture = ({ name }: { name: string }) => <Svg>{PICTURES[name] ?? P
 const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 3.4, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 const ICONS = {
   speaker: <><path d="M7 18v12h8l11 9V9L15 18z" {...line} fill="currentColor" /><path d="M33 17q5 7 0 14M38 11q10 13 0 26" {...line} /></>,
+  sounds: <><path d="M18 36V12l20-4v24" {...line} /><ellipse cx="13" cy="36" rx="5.5" ry="4.5" {...line} fill="currentColor" /><ellipse cx="33" cy="32" rx="5.5" ry="4.5" {...line} fill="currentColor" /></>,
+  soundsOff: <><path d="M18 36V22M18 12l20-4v14M38 29v3" {...line} /><ellipse cx="13" cy="36" rx="5.5" ry="4.5" {...line} fill="currentColor" /><path d="M7 7l34 34" {...line} /></>,
   next: <path d="M10 24h26M26 12l12 12-12 12" {...line} />,
   back: <path d="M38 24H12M22 12L10 24l12 12" {...line} />,
   close: <path d="M12 12l24 24M36 12L12 36" {...line} />,

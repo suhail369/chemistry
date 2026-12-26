@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { child } from '../../text/en'
 import { Draggable } from '../../ui/Draggable'
 import { Say } from '../../ui/Say'
+import { play } from '../../ui/sounds'
 import { TileFace } from '../../ui/Tile'
 import type { Result, TaskType } from '../types'
 import type { SortData } from './make'
@@ -21,6 +22,7 @@ const sort: TaskType<SortData> = {
       const tile = tiles.find((t) => t.item === item)
       if (!tile || placed.some((p) => p.item === item)) return
       const next = [...placed, { item: tile.item, right: tile.tray === Number(tray), chose: null }]
+      if (tile.tray === Number(tray)) play('place')
       setPlaced(next)
       setPicked(null)
       if (next.length === tiles.length) onAnswer(next)

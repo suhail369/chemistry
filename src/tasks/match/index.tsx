@@ -3,6 +3,7 @@ import { Icon } from '../../art/icons'
 import { Scene } from '../../art/scenes'
 import { Draggable } from '../../ui/Draggable'
 import { Say } from '../../ui/Say'
+import { play } from '../../ui/sounds'
 import { TileFace } from '../../ui/Tile'
 import type { TaskType } from '../types'
 import { make, type MatchData } from './make'
@@ -20,6 +21,7 @@ const match: TaskType<MatchData> = {
       if (!target || results) return
       setPicked(false)
       setChose(id)
+      if (id === answer) play('place')
       onAnswer([{ item: task.item, right: id === answer, chose: id === answer ? null : target.item }])
     }
     return (

@@ -21,7 +21,14 @@ export function pickVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice 
 }
 export const currentVoice = () => (synth ? pickVoice(synth.getVoices()) : undefined)
 
+/** A short sound is playing. The voice waits for it to end, so the two never overlap. */
+let quietUntil = 0
+let waiting: ReturnType<typeof setTimeout> | undefined
+export const holdVoice = (ms: number) => { quietUntil = Math.max(quietUntil, performance.now() + ms) }
+export const isSpeaking = () => speaking || !!synth?.speaking || !!synth?.pending
+
 export function stopSpeaking() {
+  clearTimeout(waiting)
   synth?.cancel()
   if (speaking) setSpeaking(false)
 }
@@ -29,7 +36,10 @@ export function stopSpeaking() {
 /** Reads a list of sentences, one after another. A new call always replaces the old one. */
 export function speak(sentences: string[]) {
   if (!synth) return
+  clearTimeout(waiting)
   synth.cancel()
+  const wait = quietUntil - performance.now()
+  if (wait > 0) { waiting = setTimeout(() => speak(sentences), wait); return }
   const voice = currentVoice()
   const parts = sentences.map((s) => {
     const u = new SpeechSynthesisUtterance(toSpoken(s))

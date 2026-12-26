@@ -3,6 +3,7 @@ import { Scene } from '../../art/scenes'
 import { child } from '../../text/en'
 import { Draggable } from '../../ui/Draggable'
 import { Say } from '../../ui/Say'
+import { play } from '../../ui/sounds'
 import { TileFace } from '../../ui/Tile'
 import type { TaskType } from '../types'
 import { resultsOf, type JoinData } from './make'
@@ -23,7 +24,9 @@ const join: TaskType<JoinData> = {
       const next = [...chosen, item]
       setChosen(next)
       setPicked(null)
-      if (next.length === parts.length) onAnswer(resultsOf(parts, next))
+      const result = next.length === parts.length ? resultsOf(parts, next) : null
+      if (!result || result.every((r) => r.right)) play('place')
+      if (result) onAnswer(result)
     }
     return (
       <div className="task task-join">

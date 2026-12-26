@@ -8,7 +8,7 @@ export interface Child {
   picture: string
   hidden: boolean
   createdAt: number
-  settings: { autoRead: boolean; newPerDay: 1 | 2 | 3 }
+  settings: { autoRead: boolean; newPerDay: 1 | 2 | 3; sounds: boolean }
   /** The pictures a child chose as "My trick" for an element. */
   tricks: Record<ItemId, string[]>
 }
@@ -39,6 +39,6 @@ export function readChild(id: string, raw: Raw): Child {
   const c = upgrade(raw, CHILD_UPGRADES) as Partial<Child>
   return {
     id, schemaVersion: c.schemaVersion ?? SCHEMA_VERSION, name: c.name ?? '', colour: c.colour ?? 'blue', picture: c.picture ?? 'star',
-    hidden: c.hidden ?? false, createdAt: c.createdAt ?? 0, settings: { autoRead: false, newPerDay: 3, ...c.settings }, tricks: c.tricks ?? {},
+    hidden: c.hidden ?? false, createdAt: c.createdAt ?? 0, settings: { autoRead: false, newPerDay: 3, sounds: true, ...c.settings }, tricks: c.tricks ?? {},
   }
 }

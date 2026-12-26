@@ -7,7 +7,7 @@ const Na = 'pt.Na', Cl = 'pt.Cl', Mg = 'pt.Mg', I = 'pt.I', F = 'pt.F'
 const fizzers = 'pt.idea.fizzers', grabbers = 'pt.idea.grabbers'
 
 /** Living things hold all of these, so none of them can be a wrong answer beside another. */
-const LIVING = ['pt.H', 'pt.N', 'pt.O', 'pt.C', 'pt.P', 'pt.S', 'pt.K', 'pt.Ca', Na, Cl, Mg, I, F, 'pt.Fe']
+const LIVING = ['pt.H', 'pt.N', 'pt.O', 'pt.C', 'pt.P', 'pt.S', 'pt.K', 'pt.Ca', Na, Cl, Mg, I, F, 'pt.Fe', 'pt.Cu']
 
 const pack: PackContent = {
   id: 'pt.pack-3',
@@ -28,7 +28,7 @@ const pack: PackContent = {
       symbol: 'Na',
       pictures: [
         { art: 'salt', label: 'Table salt', fits: [Na, Cl, I] },
-        { art: 'street-light', label: 'Yellow street light', fits: [Na, 'pt.Ne', 'pt.P', 'pt.Fe', 'pt.Al'] },
+        { art: 'street-light', label: 'Yellow street light', fits: [Na, 'pt.Ne', 'pt.P', 'pt.Fe', 'pt.Al', 'pt.Cu'] },
       ],
       front: fact('Sodium is in table salt.', 'rsc-na'),
       clue: [fact("Sodium's old name was natrium.", 'wiki-names'), fact("That's why it's [Na].", 'wiki-names')],
@@ -63,7 +63,7 @@ const pack: PackContent = {
       id: Cl,
       symbol: 'Cl',
       pictures: [
-        { art: 'pool', label: 'Clean pool water', fits: [Cl, 'pt.H', 'pt.O', Na, I] },
+        { art: 'pool', label: 'Clean pool water', fits: [Cl, 'pt.H', 'pt.O', Na, I, 'pt.Cu', 'pt.Ag'] },
         { art: 'chlorine-gas', label: 'A yellow-green gas', fits: [Cl, F] },
       ],
       front: fact('Chlorine keeps pools clean. It is in salt too.', 'rsc-cl'),
@@ -329,7 +329,7 @@ const pack: PackContent = {
       right: fact('Sodium and chlorine join up. Now they are salt!', 'rsc-na'),
       wrong: fact('Salt is sodium and chlorine, joined up.', 'rsc-na'),
       // Each of these can also join with sodium or chlorine and make a different kind of salt.
-      fits: ['pt.K', 'pt.Ca', Mg, I, F, 'pt.Li', 'pt.Al', 'pt.Fe', 'pt.Ti', 'pt.Cr', 'pt.Ni'],
+      fits: ['pt.K', 'pt.Ca', Mg, I, F, 'pt.Li', 'pt.Al', 'pt.Fe', 'pt.Ti', 'pt.Cr', 'pt.Ni', 'pt.Cu', 'pt.Ag', 'pt.Sn', 'pt.Pt', 'pt.Au'],
     },
   ],
 

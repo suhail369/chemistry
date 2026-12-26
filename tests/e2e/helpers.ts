@@ -5,11 +5,12 @@ import pack1 from '../../src/content/periodic-table/packs/pack-1'
 import pack2 from '../../src/content/periodic-table/packs/pack-2'
 import pack3 from '../../src/content/periodic-table/packs/pack-3'
 import pack4 from '../../src/content/periodic-table/packs/pack-4'
+import pack5 from '../../src/content/periodic-table/packs/pack-5'
 import { seed } from '../../scripts/seed-emulator.mjs'
 
 const { pin } = JSON.parse(readFileSync('scripts/local-family.json', 'utf8')) as { pin: string }
 const ELEMENTS = JSON.parse(readFileSync('src/content/periodic-table/elements.json', 'utf8')) as { number: number; symbol: string; name: string; row: number; col: number }[]
-const PACKS = [pack1, pack2, pack3, pack4]
+const PACKS = [pack1, pack2, pack3, pack4, pack5]
 const LESSONS = PACKS.flatMap((p) => p.elements)
 const ROOT = 'http://127.0.0.1:8181'
 const DB = 'projects/demo-element-tray/databases/(default)/documents'
@@ -69,6 +70,8 @@ async function rememberPack(family: Family, child: string, pack: typeof pack1, d
     if (!r.ok) throw new Error(await r.text())
   }))
 }
+/** After setDay(page, 16): a few things to remember, some to learn, then showing. The longest row of steps. */
+export const startThreeSteps = (family: Family, child: string) => rememberPack(family, child, pack1, 12, false, 3)
 /** Next up: the first lesson of Pack 2. */
 export const startPack2 = (family: Family, child: string) => rememberPack(family, child, pack1, 12, true)
 /** Next up: the idea of a metal, then potassium and calcium. */
@@ -112,6 +115,22 @@ export const startChromium = async (family: Family, child: string) => {
 export const finishPack4 = async (family: Family, child: string) => {
   await startPack4(family, child)
   await rememberPack(family, child, pack4, 12, false)
+}
+
+/** Next up: the first lesson of Pack 5. */
+export const startPack5 = async (family: Family, child: string) => {
+  await startPack4(family, child)
+  await rememberPack(family, child, pack4, 12, true)
+}
+/** Next up: platinum, then gold. */
+export const startPlatinum = async (family: Family, child: string) => {
+  await startPack5(family, child)
+  await rememberPack(family, child, pack5, 12, false, 3)
+}
+/** Next up: the Pack 5 challenge. */
+export const finishPack5 = async (family: Family, child: string) => {
+  await startPack5(family, child)
+  await rememberPack(family, child, pack5, 12, false)
 }
 
 export async function saved(family: Family, child: string, kind: 'sessions' | 'progress'): Promise<any[]> {
