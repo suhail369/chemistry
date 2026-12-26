@@ -8,7 +8,8 @@ import { rebuild } from '../engine/schedule'
 import { addDays } from '../engine/calendar'
 import type { ItemId, Progress, ProgressMap, Session } from '../engine/types'
 import { reportOn } from '../pages/parent/report'
-import { askTask, isRight, reviewAsk, showIdeas, type MistakeData, type OrderData } from './atom'
+import { shellsFor, nextShell, total } from './shells'
+import { askTask, isRight, reviewAsk, showIdeas, type FillData, type MisfitData, type MistakeData, type OrderData } from './atom'
 import type { ChooseData } from './choose/make'
 import { challengeTasks, contextFor, reviewTask, showTasks } from './plan'
 import type { SortData } from './sort/make'
@@ -37,6 +38,104 @@ describe('the numbers of protons, neutrons and electrons', () => {
     }
     // Copied by hand from NIST, in case the file and the script are wrong together.
     expect(ELEMENTS.slice(0, 20).map((e) => e.neutrons)).toEqual([0, 2, 4, 5, 6, 6, 7, 8, 10, 10, 12, 12, 14, 14, 16, 16, 18, 22, 20, 20])
+  })
+})
+
+describe('shells', () => {
+  const FULL: Record<string, string> = { He: '2', Ne: '2,8', Ar: '2,8,8' }
+  const known = (name: string) => ELEMENTS.find((e) => e.name === name)
+  const walk = (v: any): any[] => (v && typeof v === 'object' ? [...(v.art && v.label ? [v] : []), ...Object.values(v).flatMap(walk)] : [])
+  const familyOf = (label: string) => known(label)?.family
+
+  it('match PubChem for the first 20 elements, and no other element has any', () => {
+    const file = readFileSync('data-sources/pubchem-periodic-table.csv', 'utf8').trim().split('\n').slice(1).map((r) => r.split(','))
+    for (const e of ELEMENTS) {
+      if (e.number > 20) { expect(e.shells, e.symbol).toBeUndefined(); continue }
+      const wrote = file.find((r) => Number(r[0]) === e.number)!.map((c) => c.replace(/"/g, '')).find((c) => /^(\[|1s)/.test(c))!
+      const [, core, rest] = wrote.match(/^(?:\[(\w+)\])?(.*)$/)!
+      const outside = [...rest.matchAll(/\d[sp](\d)/g)].reduce((n, m) => n + Number(m[1]), 0)
+      expect(e.shells!.join(), e.symbol).toBe([core && FULL[core], outside].filter(Boolean).join())
+      expect(total(e.shells!)).toBe(e.number)
+    }
+    // Written by hand, in case the file and the script are wrong together.
+    expect(ELEMENTS.slice(0, 20).map((e) => e.shells!.join(''))).toEqual(['1', '2', '21', '22', '23', '24', '25', '26', '27', '28', '281', '282', '283', '284', '285', '286', '287', '288', '2881', '2882'])
+  })
+  it('fill in the order the task asks for', () => {
+    for (const e of ELEMENTS.slice(0, 20)) {
+      expect(shellsFor(e.number)).toEqual(e.shells)
+      const now: number[] = []
+      for (let i = 0; i < e.number; i++) { const s = nextShell(now); now[s - 1] = (now[s - 1] ?? 0) + 1 }
+      expect(now).toEqual(e.shells)
+    }
+  })
+  it('keep the row rule and the family secret for every one of the 20', () => {
+    for (const e of ELEMENTS.slice(0, 20)) {
+      const outside = e.shells!.at(-1)!
+      expect(e.shells!.length, e.symbol).toBe(e.row)
+      expect(e.family === 'fizzers', e.symbol).toBe(outside === 1 && e.symbol !== 'H')
+      expect(e.family === 'grabbers', e.symbol).toBe(outside === 7)
+      expect(e.family === 'loners', e.symbol).toBe(outside === 8 || e.symbol === 'He')
+    }
+  })
+  it('start partly built only in ways that could happen, and need few enough taps', () => {
+    const fills = [...ALL_ASKS.flatMap(([, a]) => (a.type === 'fill' ? [a] : [])), ...IDEAS.flatMap((i) => (i.atom!.lesson.try.kind === 'fill' ? [i.atom!.lesson.try] : []))]
+    expect(fills.length).toBeGreaterThan(20)
+    for (const { atom, from = [] } of fills) {
+      const target = bySymbol(atom)!.shells!
+      expect(from, atom).toEqual(shellsFor(total(from)))
+      expect(total(target) - total(from), atom).toBeGreaterThan(0)
+      expect(total(target) - total(from), atom).toBeLessThanOrEqual(12)
+    }
+    for (const [item, a] of ALL_ASKS) if (a.type === 'fill') expect((run(a, item).data as FillData).target).toEqual(bySymbol(a.atom)!.shells)
+    for (const [, a] of ALL_ASKS) for (const [, name, n] of a.type === 'fill' ? a.prompt.matchAll(/(\w+) has (\d+) electrons/g) : []) expect(known(name)!.number).toBe(Number(n))
+  })
+  it('have exactly one wrong shell to find, and a choice of at least two', () => {
+    for (const [item, a] of ALL_ASKS) {
+      if (a.type !== 'misfit') continue
+      const d = run(a, item).data as MisfitData, target = bySymbol(a.atom)!.shells!
+      expect(d.counts.flatMap((n, i) => (n === target[i] ? [] : [i + 1])), a.atom).toEqual([d.answer])
+      expect(target.length).toBeGreaterThan(1)
+      expect(Math.min(...d.counts)).toBeGreaterThan(0)
+    }
+  })
+  it('are drawn as they are for the atom that is named', () => {
+    for (const { art, label } of walk(PHASE_2)) if (/^(shells|outer|space):/.test(art) && known(label)) expect(art.split(':')[1], label).toBe(known(label)!.shells!.join())
+  })
+  it('agree with the numbers in each question', () => {
+    for (const [, a] of ALL_ASKS) {
+      if (a.type !== 'choose') continue
+      const right = a.choices[0].label
+      const inShell = a.prompt.match(/^(\w+) has (\d+) electrons\. How many are in shell (\d)/)
+      if (inShell) { const e = known(inShell[1])!; expect(e.number).toBe(Number(inShell[2])); expect(right).toBe(String(e.shells![Number(inShell[3]) - 1])) }
+      const row = a.prompt.match(/(\w+) is in row (\d).*How many shells/)
+      if (row && known(row[1])) { expect(known(row[1])!.row).toBe(Number(row[2])); expect(right).toBe(row[2]) }
+      const outside = a.prompt.match(/^(\w+) is a \w+\. How many electrons are outside/)
+      if (outside) expect(right).toBe(String(known(outside[1])!.shells!.at(-1)))
+      const drawn = /row/.test(a.prompt) && a.show?.match(/^shells:(.*)/)
+      if (drawn) expect(right).toBe(`Row ${drawn[1].split(',').length}`)
+    }
+  })
+  it('have one right picture: the family, the row, the full shell', () => {
+    for (const [, a] of ALL_ASKS) {
+      if (a.type !== 'choose' && a.type !== 'listen') continue
+      const asked = `${a.type === 'listen' ? a.say : ''} ${a.type === 'choose' ? a.prompt : ''}`
+      const family = asked.match(/(?:is a|Find the|Pick the) (fizzer|grabber|loner)\b/)
+      if (family && familyOf(a.choices[0].label)) expect(a.choices.map((c) => familyOf(c.label) === `${family[1]}s`), asked).toEqual(a.choices.map((_, i) => i === 0))
+      const layers = asked.match(/(?:has|with) (\d) shells/)
+      if (layers && known(a.choices[0].label)) expect(a.choices.map((c) => known(c.label)!.shells!.length === Number(layers[1])), asked).toEqual(a.choices.map((_, i) => i === 0))
+      if (/full shell 2|Shell 2 is full in one/.test(asked)) expect(a.choices.map((c) => known(c.label)!.shells![1] === 8), asked).toEqual(a.choices.map((_, i) => i === 0))
+    }
+  })
+  it('never ask about bigger atoms, about 2 outside, or put hydrogen beside a fizzer', () => {
+    const later = PHASE_2.filter((p) => p.order >= 9), said = JSON.stringify(later)
+    for (const e of ELEMENTS.slice(20)) expect(said, e.name).not.toMatch(new RegExp(`\\b${e.name}\\b`, 'i'))
+    for (const [item, a] of ALL_ASKS) {
+      const text = JSON.stringify(a)
+      if (/family/i.test(text)) expect(text).not.toMatch(/\b2 (electrons )?outside/)
+      if (['in.fizzers', 'in.grabbers', 'in.loners'].includes(item)) expect(text).not.toMatch(/Hydrogen|"H"/)
+    }
+    expect(said).not.toMatch(/shell 3 is full|shell 3 holds|full shell 3/i)
+    expect(said.replace(/"(art|show)":"[^"]*"/g, '')).not.toMatch(/2, 8, [1-7]\b/)
   })
 })
 
@@ -152,7 +251,7 @@ describe('remembering ideas', () => {
   it('uses an atom in box 4 that this idea has not used before', () => {
     for (const i of IDEAS) {
       const { review, show, lesson } = i.atom!
-      const used = [...review.slice(0, 3).flat(), ...show].map(atomIn).concat(lesson.try.kind === 'build' ? bySymbol(lesson.try.atom)!.name : [])
+      const used = [...review.slice(0, 3).flat(), ...show].map(atomIn).concat(lesson.try.kind !== 'pick' ? bySymbol(lesson.try.atom)!.name : [])
       for (const a of review[3]) if (atomIn(a)) expect(used, i.id).not.toContain(atomIn(a))
     }
   })
@@ -195,7 +294,7 @@ describe('the Pack Challenges of Phase 2', () => {
       expect(tasks).toHaveLength(8)
       expect(new Set(tasks.map((t) => t.type)).size).toBeGreaterThanOrEqual(4)
       expect(new Set(tasks.map((t) => t.item))).toEqual(new Set(coreOf(pack)))
-      expect(tasks.map((t) => t.type)).toEqual(expect.arrayContaining(['order', 'mistake']))
+      expect(tasks.map((t) => t.type)).toEqual(expect.arrayContaining(pack.order < 9 ? ['order', 'mistake'] : ['fill', 'misfit']))
     }
   })
 })

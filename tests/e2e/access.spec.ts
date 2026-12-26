@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { addChildren, addSession, enterPin, expect, finish, finishPack2, finishPack3, finishPack4, finishPack5, finishPack6, lesson, next, open, openParent, play, setChild, setDay, startChromium, startIodine, startMetals, startPack2, startPack3, startPack4, startPack5, startPack6, startPlatinum, startThreeSteps, startZinc, finishAtoms1, finishAtoms2, startAtoms, startBalance, startElectrons, startNeutrons, test } from './helpers'
+import { addChildren, addSession, enterPin, expect, finish, finishPack2, finishPack3, finishPack4, finishPack5, finishPack6, lesson, next, open, openParent, play, setChild, setDay, startChromium, startIodine, startMetals, startPack2, startPack3, startPack4, startPack5, startPack6, startPlatinum, startThreeSteps, startZinc, finishAtoms1, finishAtoms2, startAtoms, startBalance, startElectrons, startNeutrons, startShells, startShell2, finishAtoms3, startRows, startGrabbers, finishAtoms4, test } from './helpers'
 
 const problems = async (page: Page, where: string) => {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
@@ -18,6 +18,8 @@ const PLACES = [
   ['Pack 6', startPack6], ['zinc and lead', startZinc], ['the Pack 6 challenge', finishPack6],
   ['the nucleus and protons', startAtoms], ['neutrons', startNeutrons], ['the first atom challenge', finishAtoms1],
   ['electrons', startElectrons], ['balance', startBalance], ['the second atom challenge', finishAtoms2],
+  ['shells', startShells], ['shells 2, 3 and 4', startShell2], ['the shells challenge', finishAtoms3],
+  ['rows and fizzers', startRows], ['grabbers and loners', startGrabbers], ['the family secret challenge', finishAtoms4],
 ] as const
 
 for (const [place, start] of PLACES) test(`no accessibility faults in a session: ${place}`, async ({ page, family }) => {
@@ -136,7 +138,7 @@ for (const [name, width, height] of [['small phone', 320, 640], ['phone', 390, 8
     await page.getByRole('link', { name: 'Explore' }).click()
     await check('explore')
     await page.getByRole('link', { name: 'The atom workshop' }).click()
-    await expect(page.locator('.shelf-drawer')).toHaveCount(8)
+    await expect(page.locator('.shelf-drawer')).toHaveCount(16)
     await check('workshop')
     await page.getByRole('link', { name: /Electrons/i }).click()
     await page.getByRole('button', { name: 'Tell me more' }).click()

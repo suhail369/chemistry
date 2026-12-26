@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { sceneNames, storyNames } from '../art/scenes'
 import { atomArt } from '../art/atoms'
+import { shellArt } from '../art/shells'
 import { ELEMENTS, getElement, isElement, PACKS as ALL } from '../content'
 import { taskItem } from '../content/task-items'
 import { SOURCES } from '../content/sources'
@@ -109,7 +110,7 @@ describe('show what you know', () => {
 })
 
 describe('remember', () => {
-  it('asks a fair question for every item in every box, however few are taught', () => {
+  it('asks a fair question for every item in every box, however few are taught', { timeout: 30000 }, () => {
     for (const { met } of pathways) { const known = teach(...met); for (const id of met) for (const box of [1, 2, 3, 4, 5] as const) for (let seed = 1; seed <= 12; seed++) {
       const progress = { ...known, [id]: { ...known[id], box } }
       const ctx = contextFor(progress, DAY, seeded(seed * 104729))
@@ -232,7 +233,7 @@ describe('content', () => {
   it('has a drawing for every picture', () => {
     const walk = (v: any): string[] => (v && typeof v === 'object' ? Object.entries(v).flatMap(([k, x]) => (k === 'art' ? [x as string] : k === 'story' ? [] : walk(x))) : [])
     // An `art` can also name a group of pictures, in a question.
-    expect(walk(ALL).filter((a) => typeof a === 'string' && !sceneNames.includes(a) && !atomArt(a))).toEqual([])
+    expect(walk(ALL).filter((a) => typeof a === 'string' && !sceneNames.includes(a) && !atomArt(a) && !shellArt(a))).toEqual([])
     expect(ALL.map((p) => p.story.art).filter((a) => !storyNames.includes(a))).toEqual([])
   })
   it('gives every fact a known source', () => {

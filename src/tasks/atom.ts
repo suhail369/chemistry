@@ -6,6 +6,7 @@ import { child } from '../text/en'
 import type { ChooseData } from './choose/make'
 import type { ListenData } from './listen/make'
 import type { SortData } from './sort/make'
+import { total } from './shells'
 import type { Task } from './types'
 
 export type Counts = Record<Part, number>
@@ -27,6 +28,9 @@ export interface MistakeData {
   answer: Part
 }
 
+export interface FillData { number: number; target: number[]; from: number[] }
+export interface MisfitData { card: Card; counts: number[]; answer: number }
+
 const PARTS: Part[] = ['p', 'n', 'e']
 const t = child.atom
 
@@ -35,6 +39,11 @@ export function atomOf(symbol: string): Counts {
   const e = bySymbol(symbol)
   if (e?.neutrons === undefined) throw new Error(`No neutrons known for ${symbol}`)
   return { p: e.number, n: e.neutrons, e: e.number }
+}
+export function shellsOf(symbol: string): number[] {
+  const shells = bySymbol(symbol)?.shells
+  if (!shells) throw new Error(`No shells known for ${symbol}`)
+  return [...shells]
 }
 export function startOf(ask: { atom: string; change: Part[]; from?: Partial<Counts> }): Counts {
   const target = atomOf(ask.atom)
@@ -77,6 +86,16 @@ export function askTask(ask: AtomAsk, item: ItemId, random: Random): Task {
       counts[ask.part] += ask.by
       const why = t.wrongPart(ask.part, ask.by)
       return { ...base, type: 'mistake', prompt: [t.mistake(cardOf(ask.atom, ask.shows).name)], right: [child.yes, why], wrong: [child.notThisTime, why], data: { card: cardOf(ask.atom, ask.shows), shows: ask.shows, counts, answer: ask.part } satisfies MistakeData }
+    }
+    case 'fill': {
+      const target = shellsOf(ask.atom), why = ask.explain ? [ask.explain.text] : [t.lastIn(target.length)]
+      return { ...base, type: 'fill', prompt: [ask.prompt], right: [child.yes, ...why], wrong: [child.notThisTime, ...why], data: { number: total(target), target, from: ask.from ?? [] } satisfies FillData }
+    }
+    case 'misfit': {
+      const counts = shellsOf(ask.atom), card = cardOf(ask.atom, 'p')
+      counts[ask.shell - 1] += ask.by
+      const why = t.wrongShell(ask.shell, ask.by)
+      return { ...base, type: 'misfit', prompt: [t.misfit(card.name)], right: [child.yes, why], wrong: [child.notThisTime, why], data: { card, counts, answer: ask.shell } satisfies MisfitData }
     }
   }
 }

@@ -373,6 +373,26 @@
 .paper-try { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; justify-items: center; }
 .paper-try > .say { justify-self: start; }
 
+/* Shells: soft bands around the middle, each one a place to drop an electron. */
+.shell-pad { display: grid; grid-template-columns: auto minmax(0, 620px); gap: 10px 28px; align-items: center; justify-content: center; width: 100%; }
+.shell-source { display: grid; gap: 14px; justify-items: center; min-width: 116px; }
+.electron { display: block; width: 88px; height: 88px; padding: 0; border-radius: 50%; background: none; }
+.electron svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+.electron-gone { border: 4px dashed var(--paper-edge); }
+.shell-left { font: 700 24px/1 var(--display); }
+.shell-well { position: relative; display: block; height: clamp(276px, 42dvh, 380px); padding: 0; overflow: hidden; background: #0a3832; }
+.shell { position: absolute; bottom: 0; padding: 0; border-radius: 50% 50% 0 0 / 100% 100% 0 0; box-shadow: inset 0 0 0 2px #0a3832, inset 0 10px 22px rgb(255 255 255 / .16); }
+.shell:disabled { opacity: 1; }
+.shell:focus-visible { outline: 5px solid var(--gold); outline-offset: -6px; }
+.shell-well.is-open .shell { box-shadow: inset 0 0 0 3px var(--gold); }
+@media (hover: hover) { .shell:hover:not(:disabled) { filter: brightness(1.14); } }
+.shell-core { position: absolute; bottom: 0; display: grid; place-items: center; border-radius: 50% 50% 0 0 / 100% 100% 0 0; background: var(--gold); color: var(--ink); font: 700 20px/1 var(--display); pointer-events: none; }
+.shell-number { position: absolute; bottom: 5px; transform: translateX(-50%); padding: 2px 7px; border-radius: 8px; background: #0a3832; color: var(--paper); font: 700 18px/1.1 var(--display); pointer-events: none; }
+.shell-electron { position: absolute; width: 28px; height: 28px; transform: translate(-50%, -50%); transition: left .25s var(--ease), top .25s var(--ease); pointer-events: none; }
+.shell-note { grid-column: 1 / -1; min-height: 56px; display: grid; align-items: center; justify-items: center; }
+.shell-note .say-text { font-size: 22px; }
+.shell-option { min-height: 72px; }
+
 /* The workshop: a bench, and a shelf of small drawers. */
 .stage-workshop { align-content: start; gap: 26px; padding-bottom: 48px; }
 .paper-bench { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 28px; align-items: center; }
@@ -395,6 +415,7 @@
   .shelf ul { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 720px) {
+  .shell-pad { grid-template-columns: minmax(0, 1fr); } .shell-source { grid-auto-flow: column; align-items: center; justify-content: center; } .electron { width: 72px; height: 72px; } .shell-core { font-size: 15px; } .shell-electron { width: 24px; height: 24px; }
   .order { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .order-card { grid-auto-flow: column; justify-content: center; align-items: center; gap: 16px; padding: 8px 14px 14px; }
   /* One part on each line, its name in front, so the whole order fits with less scrolling. */
