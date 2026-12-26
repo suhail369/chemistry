@@ -12,8 +12,9 @@ describe('phases', () => {
     expect(ids(['inside-the-atom'])).toEqual(['a', 'b', 'c'])
     expect(ids(['not-on-this-site'])).toEqual(['a', 'b'])
   })
-  it('has the six packs of Phase 1 in order today, and nothing else', () => {
-    expect(PACKS.map((p) => [p.phase, p.order])).toEqual([1, 2, 3, 4, 5, 6].map((n) => ['periodic-table', n]))
+  it('has six packs in Phase 1 and two in Phase 2, in order', () => {
+    expect(PACKS.map((p) => [p.phase, p.order])).toEqual([1, 2, 3, 4, 5, 6, 7, 8].map((n) => [n < 7 ? 'periodic-table' : 'inside-the-atom', n]))
     expect(packsFor(['inside-the-atom'])).toEqual(PACKS)
+    expect(packsFor([]).every((p) => p.phase === 'periodic-table')).toBe(true)
   })
 })

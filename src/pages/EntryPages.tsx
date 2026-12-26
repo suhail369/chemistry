@@ -3,10 +3,11 @@ import { Link, useNavigate } from 'react-router'
 import { Icon, Picture } from '../art/icons'
 import { Scene, StoryPicture } from '../art/scenes'
 import { useFamily, usePlayer } from '../app/context'
-import { contentOf, ELEMENTS } from '../content'
+import { ELEMENTS, faceOf } from '../content'
 import { today } from '../data/clock'
 import { enterPin } from '../data/pin'
 import { openPack, planSession } from '../engine/planner'
+import type { ProgressMap } from '../engine/types'
 import { child, parent } from '../text/en'
 import { blankChild, ChildForm } from '../ui/ChildForm'
 import { PinPad } from '../ui/PinPad'
@@ -66,11 +67,16 @@ export function PlayersPage({ onPick }: { onPick: (id: string) => void }) {
   )
 }
 
+export const MiniTable = ({ progress }: { progress: ProgressMap }) => (
+  <span className="mini-table">{ELEMENTS.map((e) => <i key={e.symbol} className={`family-${e.family ?? 'unknown'}${progress[e.id] ? ' is-met' : ''}`} style={{ gridRow: e.row, gridColumn: e.col }} />)}</span>
+)
+
 /** Shows what comes next, so the picture is new each day. */
 export function HomePage() {
   const { child: me, progress, passed, sessions, packs } = usePlayer()
   const plan = planSession({ today: today(), progress, sessions, packs, passed, ...me.settings })
-  const upNext = plan.learn.find(contentOf) ?? plan.remember.find(contentOf)
+  const upNext = plan.learn.find(faceOf) ?? plan.remember.find(faceOf)
+  const more = packs.some((p) => p.phase !== 'periodic-table')
   const { story } = openPack(packs, passed) ?? packs.at(-1)!
   return (
     <div className="page">
@@ -78,12 +84,12 @@ export function HomePage() {
       <main className="home">
         <h1 className="hidden">{me.name}</h1>
         <Link className="drawer drawer-main" to="/session">
-          <span className="drawer-face">{upNext ? <Scene name={contentOf(upNext)!.lesson.meet.art} /> : <StoryPicture name={story.art} ready={8} />}</span>
+          <span className="drawer-face">{upNext ? <Scene name={faceOf(upNext)!} /> : <StoryPicture name={story.art} ready={8} />}</span>
           <span className="drawer-label">{child.letsGo}<Icon name="next" /></span>
         </Link>
-        <Link className="drawer" to="/periodic-table">
-          <span className="drawer-face"><span className="mini-table">{ELEMENTS.map((e) => <i key={e.symbol} className={`family-${e.family ?? 'unknown'}${progress[e.id] ? ' is-met' : ''}`} style={{ gridRow: e.row, gridColumn: e.col }} />)}</span></span>
-          <span className="drawer-label">{child.explore}</span>
+        <Link className="drawer" to={more ? '/explore' : '/periodic-table'}>
+          <span className="drawer-face"><MiniTable progress={progress} /></span>
+          <span className="drawer-label">{more ? child.atom.explore : child.explore}</span>
         </Link>
       </main>
       <Link className="parent-link" to="/parent"><Icon name="lock" />{parent.link}</Link>

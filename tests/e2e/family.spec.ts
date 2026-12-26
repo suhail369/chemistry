@@ -303,7 +303,7 @@ test('a device with an older site skips what a newer one has taught, and loses n
   await setChild(family, 'asha', { settings: { autoRead: false, newPerDay: 3, phases: ['inside-the-atom'] } })
   await addSession(family, 'asha', 'old', 9, (day, at) => ({ learned: ['pt.idea.atoms', 'pt.H', ...newer].map((item, i) => ({ item, day, at: at + i })) }))
   const missed = (day: string, at: number) => newer.map((item, i) => ({ item, task: 'not-here', step: 'remember', box: 1, right: false, chose: newer[(i + 1) % 3], daysSinceSeen: 1, day, at: at + i }))
-  for (const n of [4, 3, 2]) await addSession(family, 'asha', `new-${n}`, n, (day, at) => ({ phase: 'inside-the-atom', answers: missed(day, at), challenge: { pack: 'in.pack-1', right: 8, total: 8, passed: true, at: at + 9 } }))
+  for (const n of [4, 3, 2]) await addSession(family, 'asha', `new-${n}`, n, (day, at) => ({ phase: 'inside-the-atom', answers: missed(day, at), challenge: { pack: 'in.pack-not-here', right: 8, total: 8, passed: true, at: at + 9 } }))
 
   await open(page)
   await play(page, 'Asha')

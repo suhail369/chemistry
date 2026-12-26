@@ -54,8 +54,9 @@ export class SessionRecorder {
   learned(item: ItemId) {
     this.write({ learned: [...this.session.learned, this.moment(item)] }, [item])
   }
-  saw(item: ItemId) {
-    this.write({ seen: [...this.session.seen, this.moment(item)] }, [item])
+  saw(...items: ItemId[]) {
+    const { day, at } = this.moment('')
+    this.write({ seen: [...this.session.seen, ...items.map((item, i) => ({ item, day, at: at + i }))] }, items)
   }
   answered(results: { item: ItemId; right: boolean; chose: ItemId | null }[], task: string, step: Step) {
     const progress = this.progress()

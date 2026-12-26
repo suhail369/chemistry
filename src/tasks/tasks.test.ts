@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { sceneNames, storyNames } from '../art/scenes'
-import { ELEMENTS, getElement, isElement, PACKS } from '../content'
+import { atomArt } from '../art/atoms'
+import { ELEMENTS, getElement, isElement, PACKS as ALL } from '../content'
 import { taskItem } from '../content/task-items'
 import { SOURCES } from '../content/sources'
 import type { PackContent } from '../content/types'
@@ -18,6 +19,9 @@ import type { SortData } from './sort/make'
 import type { SpellData } from './spell/make'
 import { challengeTasks, contextFor, followUp, reviewTask, showTasks } from './plan'
 import type { Option, Task } from './types'
+
+/** Elements only. The ideas of Phase 2 are tested in atom.test.ts. */
+const PACKS = ALL.filter((p) => p.phase === 'periodic-table')
 
 const DAY = '2026-12-26'
 const teach = (...items: ItemId[]): ProgressMap =>
@@ -227,12 +231,13 @@ describe('content', () => {
   })
   it('has a drawing for every picture', () => {
     const walk = (v: any): string[] => (v && typeof v === 'object' ? Object.entries(v).flatMap(([k, x]) => (k === 'art' ? [x as string] : k === 'story' ? [] : walk(x))) : [])
-    expect(walk(PACKS).filter((a) => !sceneNames.includes(a))).toEqual([])
-    expect(PACKS.map((p) => p.story.art).filter((a) => !storyNames.includes(a))).toEqual([])
+    // An `art` can also name a group of pictures, in a question.
+    expect(walk(ALL).filter((a) => typeof a === 'string' && !sceneNames.includes(a) && !atomArt(a))).toEqual([])
+    expect(ALL.map((p) => p.story.art).filter((a) => !storyNames.includes(a))).toEqual([])
   })
   it('gives every fact a known source', () => {
     const walk = (v: any): any[] => (v && typeof v === 'object' ? [...(typeof v.source === 'string' ? [v] : []), ...Object.values(v).flatMap(walk)] : [])
-    const facts = walk(PACKS)
+    const facts = walk(ALL)
     expect(facts.length).toBeGreaterThan(40)
     for (const f of facts) expect(SOURCES[f.source], f.text).toBeTruthy()
   })
@@ -251,15 +256,18 @@ describe('simple words', () => {
     if (v && typeof v === 'object') return Object.entries(v).flatMap(([k, x]) => strings(x, Array.isArray(v) ? key : k))
     return []
   }
-  const all = [...strings(text.child), ...strings(PACKS)]
+  const all = [...strings(text.child), ...strings(ALL)]
   it('keeps every sentence for children to 10 words', () => {
     expect(all.length).toBeGreaterThan(200)
     const long = all.flatMap((t) => t.split(/(?<=[.!?])\s+/)).filter((s) => s.trim().split(/\s+/).length > 10)
     expect(long).toEqual([])
   })
   it('avoids the words the brief rules out', () => {
-    const banned = /electron|valenc|isotope|electronegativ|atomic mass|oxidation|nucleus|compound/i
-    expect(all.filter((t) => banned.test(t))).toEqual([])
+    const never = /valenc|isotope|electronegativ|atomic mass|mass number|oxidation|compound|\bions?\b|orbital|impossible|mostly empty/i
+    expect(all.filter((t) => never.test(t))).toEqual([])
+    // Words from Phase 2 stay out of everything a child sees before it is opened.
+    const { atom: _, ...before } = text.child
+    expect([...strings(before), ...strings(PACKS)].filter((t) => /electron|nucleus|neutron/i.test(t))).toEqual([])
   })
   it('uses names from the element data only', () => {
     expect(ELEMENTS.find((e) => e.symbol === 'Al')!.name).toBe('Aluminium')

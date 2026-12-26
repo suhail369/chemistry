@@ -73,7 +73,7 @@ export function DataPage() {
       <section className="plain-card">
         <h2>{t.voiceCheck}</h2>
         <p>{voice ? t.voiceHelp : t.noVoice}</p>
-        <div className="choices">{PACKS.flatMap(coreOf).map((id) => <button key={id} type="button" className="plain" onClick={() => speak([nameOf(id), `[${contentOf(id)!.symbol}]`])}><Icon name="speaker" />{nameOf(id)}</button>)}</div>
+        <div className="choices">{PACKS.flatMap(coreOf).filter(contentOf).map((id) => <button key={id} type="button" className="plain" onClick={() => speak([nameOf(id), `[${contentOf(id)!.symbol}]`])}><Icon name="speaker" />{nameOf(id)}</button>)}</div>
       </section>
     </>
   )

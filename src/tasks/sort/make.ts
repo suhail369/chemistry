@@ -6,7 +6,10 @@ import type { MakeContext, Task, TaskItem } from '../types'
 
 export interface SortData {
   trays: [string, string]
-  tiles: { item: ItemId; symbol: string; number: number; name: string; tray: 0 | 1; reason: string }[]
+  /** `key` tells tiles apart when they are all about one item. `art` takes the place of the symbol. */
+  tiles: { item: ItemId; key?: string; art?: string; symbol: string; number: number; name: string; tray: 0 | 1; reason: string }[]
+  /** The whole sort is one answer about one item. */
+  together?: boolean
 }
 
 /** Drop items into two trays. Always has at least one item for each tray. */

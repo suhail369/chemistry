@@ -7,10 +7,13 @@ import pack3 from '../../src/content/periodic-table/packs/pack-3'
 import pack4 from '../../src/content/periodic-table/packs/pack-4'
 import pack5 from '../../src/content/periodic-table/packs/pack-5'
 import pack6 from '../../src/content/periodic-table/packs/pack-6'
+import atoms1 from '../../src/content/inside-the-atom/packs/pack-1'
+import atoms2 from '../../src/content/inside-the-atom/packs/pack-2'
+import type { AtomAsk, Part } from '../../src/content/types'
 import { seed } from '../../scripts/seed-emulator.mjs'
 
 const { pin } = JSON.parse(readFileSync('scripts/local-family.json', 'utf8')) as { pin: string }
-const ELEMENTS = JSON.parse(readFileSync('src/content/periodic-table/elements.json', 'utf8')) as { number: number; symbol: string; name: string; row: number; col: number }[]
+const ELEMENTS = JSON.parse(readFileSync('src/content/periodic-table/elements.json', 'utf8')) as { number: number; symbol: string; name: string; row: number; col: number; neutrons?: number }[]
 const PACKS = [pack1, pack2, pack3, pack4, pack5, pack6]
 const LESSONS = PACKS.flatMap((p) => p.elements)
 const ROOT = 'http://127.0.0.1:8181'
@@ -58,7 +61,7 @@ async function rememberPack(family: Family, child: string, pack: typeof pack1, d
   const day = (n: number) => { const d = new Date(at + n * DAY); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
   const items = pack.teach.slice(0, steps).flatMap((t) => [...(t.before ?? []), t.item, ...(t.after ?? [])])
   const session = (n: number, more: object) => ({
-    schemaVersion: 1, id: `${pack.id}-${n}`, phase: 'periodic-table', kind: 'play', deviceId: 'test', localDay: day(n), start: at + n * DAY, end: at + n * DAY + 60_000,
+    schemaVersion: 1, id: `${pack.id}-${n}`, phase: pack.phase, kind: 'play', deviceId: 'test', localDay: day(n), start: at + n * DAY, end: at + n * DAY + 60_000,
     activeSeconds: 60, completed: true, learned: [], seen: [], answers: [], challenge: null, ...more,
   })
   const answers = (n: number, box: number) => items.map((item, i) => ({ item, task: 'choose', step: 'remember', box, right: true, chose: null, daysSinceSeen: 1, day: day(n), at: at + n * DAY + i }))
@@ -150,6 +153,22 @@ export const finishPack6 = async (family: Family, child: string) => {
   await rememberPack(family, child, pack6, 12, false)
 }
 
+/** Phase 1 finished and Phase 2 open. Next up: the nucleus, then protons. */
+export const startAtoms = async (family: Family, child: string, newPerDay = 3) => {
+  await Promise.all(PACKS.map((p) => rememberPack(family, child, p, 12, true)))
+  await setChild(family, child, { settings: { autoRead: false, newPerDay, phases: ['inside-the-atom'] } })
+}
+/** Next up: neutrons, then what protons decide. */
+export const startNeutrons = async (family: Family, child: string) => { await startAtoms(family, child); await rememberPack(family, child, atoms1, 12, false, 2) }
+/** Next up: the first Phase 2 challenge. */
+export const finishAtoms1 = async (family: Family, child: string) => { await startAtoms(family, child); await rememberPack(family, child, atoms1, 12, false) }
+/** Next up: electrons, then plus and minus. */
+export const startElectrons = async (family: Family, child: string) => { await startAtoms(family, child); await rememberPack(family, child, atoms1, 12, true) }
+/** Next up: balance, then how small the middle is. */
+export const startBalance = async (family: Family, child: string) => { await startElectrons(family, child); await rememberPack(family, child, atoms2, 12, false, 2) }
+/** Next up: the second Phase 2 challenge. */
+export const finishAtoms2 = async (family: Family, child: string) => { await startElectrons(family, child); await rememberPack(family, child, atoms2, 12, false) }
+
 export async function saved(family: Family, child: string, kind: 'sessions' | 'progress'): Promise<any[]> {
   const r = await (await fetch(`${ROOT}/v1/${DB}/families/${family.id}/children/${child}/${kind}?pageSize=300`, { headers: owner })).json()
   return (r.documents ?? []).map((d: any) => fromValue({ mapValue: { fields: d.fields } }))
@@ -201,6 +220,24 @@ async function addProtons(page: Page, count: number) {
   for (; left > 0; left--) await page.getByRole('button', { name: 'Add one' }).click()
 }
 
+const PARTS: Record<Part, string> = { p: 'proton', n: 'neutron', e: 'electron' }
+const ASKS = [atoms1, atoms2].flatMap((p) => [...p.ideas.flatMap((i) => [...i.atom!.review.flat(), ...i.atom!.show]), ...p.story.tasks.flatMap((t) => ('ask' in t ? [t.ask] : []))])
+const TRIES = [atoms1, atoms2].flatMap((p) => p.ideas.map((i) => i.atom!.lesson.try))
+
+/** Taps plus or minus until the atom on screen is the one asked for. `off` puts one part out by one. */
+async function buildAtom(page: Page, symbol: string, change: Part[], off = 0) {
+  const e = ELEMENTS.find((x) => x.symbol === symbol)!
+  for (const part of change) {
+    const row = page.getByRole('group', { name: `${PARTS[part]}s`.replace(/^./, (c) => c.toUpperCase()) })
+    const goal = (part === 'n' ? e.neutrons! : e.number) + (part === change[0] ? off : 0)
+    for (let guard = 0; guard < 40; guard++) {
+      const now = Number(await row.locator('.part-count').innerText())
+      if (now === goal) break
+      await row.getByRole('button', { name: now < goal ? `Add one ${PARTS[part]}` : `Take away one ${PARTS[part]}` }).click()
+    }
+  }
+}
+
 /** Goes through one lesson the way a child would: read, tap, build, place. */
 export async function lesson(page: Page, look?: (name: string) => Promise<void>) {
   const pad = page.locator('.paper-lesson .proton-pad')
@@ -224,6 +261,17 @@ export async function lesson(page: Page, look?: (name: string) => Promise<void>)
         await addProtons(page, e.number)
       }
     }
+    const said = await page.locator('.say-text').first().innerText()
+    const attempt = TRIES.find((t) => said.includes(t.ask))
+    if (attempt?.kind === 'build') {
+      await look?.('lesson')
+      await buildAtom(page, attempt.atom, attempt.change)
+    } else if (attempt) {
+      await look?.('lesson')
+      await page.locator('.card-option', { hasText: attempt.choices[1].label }).click()
+      await expect(page.locator('.say-text').first()).toContainText(attempt.wrong.text)
+      await page.locator('.card-option', { hasText: attempt.choices[0].label }).click()
+    }
     await look?.('lesson')
     await next(page)
   }
@@ -244,11 +292,14 @@ export async function answer(page: Page, right = true) {
     if (i < 0) throw new Error(`${kind}: no card "${label}" in ${all.join(' | ')} for "${prompt}"`)
     await cards.nth(right ? i : (i + 1) % all.length).click()
   }
+  const asks = (type: AtomAsk['type']) => ASKS.filter((a) => a.type === type)
   const big = () => page.locator('.bench .tile-symbol').first().innerText()
 
   if (kind === 'choose') {
     const q = PACKS.flatMap((p) => p.ideas).flatMap((i) => i.questions).find((x) => prompt.includes(x.prompt))
-    if (q) await pick(q.options.find((o) => o.id === q.answer)!.label)
+    const ask = asks('choose').find((a) => 'prompt' in a && prompt.trim() === a.prompt)
+    if (ask?.type === 'choose') await pick(ask.choices[0].label)
+    else if (q) await pick(q.options.find((o) => o.id === q.answer)!.label)
     else if (named(prompt)) await pick(named(prompt)!.symbol)
     else {
       const symbol = await page.locator('.shown .tile-symbol').innerText()
@@ -257,7 +308,12 @@ export async function answer(page: Page, right = true) {
   } else if (kind === 'listen') {
     const show = page.getByRole('button', { name: 'Show the word' })
     if (await show.count()) await show.click()
-    await pick(named(await page.locator('.heard').innerText())!.symbol)
+    const heard = await page.locator('.heard').innerText()
+    const ask = asks('listen').find((a) => a.type === 'listen' && a.say === heard)
+    if (ask?.type === 'listen') {
+      const i = (await cards.allInnerTexts()).findIndex((t) => t.trim() === ask.choices[0].label)
+      await cards.nth(right ? i : (i + 1) % (await cards.count())).click()
+    } else await pick(named(heard)!.symbol)
   } else if (kind === 'match') {
     const symbol = await big()
     const labels = LESSONS.find((e) => e.symbol === symbol)!.pictures.map((p) => p.label)
@@ -287,6 +343,17 @@ export async function answer(page: Page, right = true) {
     if (right) await home.click()
     else await page.locator(`.home-cell:not([data-drop="${e.row},${e.col}"])`).first().click()
   } else if (kind === 'sort') {
+    const ask = asks('sort').find((a) => a.type === 'sort' && prompt.includes(a.prompt))
+    if (ask?.type === 'sort') {
+      while (await page.locator('.draggable').count()) {
+        const tile = page.locator('.draggable').first()
+        const { tray } = ask.tiles[ask.tiles.map((t) => t.label).indexOf((await tile.locator('.part-tile-name').innerText()).trim())]
+        await tile.click()
+        await page.locator('.tray').nth(right ? tray : 1 - tray).click()
+      }
+      await expect(page.locator('.feedback .go')).toBeVisible()
+      return kind
+    }
     const { members } = PACKS.flatMap((p) => p.sorts).find((s) => prompt.includes(s.prompt))!
     while (await page.locator('.draggable').count()) {
       const tile = page.locator('.draggable').first()
@@ -302,6 +369,16 @@ export async function answer(page: Page, right = true) {
       await page.locator('.join-tiles .draggable').filter({ has: page.locator('.tile-symbol', { hasText: new RegExp(`^${symbol}\\s*$`) }) }).click()
       await page.locator('.bowl').click()
     }
+  } else if (kind === 'order') {
+    const ask = asks('order').find((a) => a.type === 'order' && prompt.includes(a.prompt))!
+    if (ask.type === 'order') await buildAtom(page, ask.atom, ask.anyNeutrons ? ['p'] : ask.change, right ? 0 : 1)
+    await page.getByRole('button', { name: 'Check' }).click()
+  } else if (kind === 'mistake') {
+    const number = Number.parseInt(await page.locator('.order-card .tile-number').innerText())
+    const e = ELEMENTS.find((x) => x.number === number)!
+    const all = await cards.locator('.card-label').allInnerTexts()
+    const wrong = all.findIndex((l) => Number.parseInt(l) !== (l.includes('neutron') ? e.neutrons : e.number))
+    await cards.nth(right ? wrong : (wrong + 1) % all.length).click()
   } else throw new Error(`Unknown task ${kind}`)
   await expect(page.locator('.feedback .go')).toBeVisible()
   return kind

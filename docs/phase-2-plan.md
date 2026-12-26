@@ -2,7 +2,7 @@
 
 **Inside the atom.** The big question is “What is inside an atom?”
 
-This plan was approved on 26 December 2026, with every recommendation. Building began the same day, earlier than first decided ([Decision 1](#decision-1-when-does-building-start)). Only the groundwork is built, and the children see no sign of it.
+This plan was approved on 26 December 2026, with every recommendation. Building began the same day, earlier than first decided ([Decision 1](#decision-1-when-does-building-start)). The groundwork and Packs 1 and 2 are built. A child sees them only when a parent opens Phase 2.
 
 This repository is public, so the children appear here as Child 1 and Child 2.
 
@@ -361,7 +361,7 @@ I stop at each one and wait for your approval.
 |---|---|
 | 1. Plan | This document. Approved. |
 | 2. Groundwork | The site skips what it does not know, and can hold a second phase. Nothing looks different. Published first. Built. |
-| 3. Packs 1 and 2 | The middle and the outside, two new tasks, the workshop page, and the parent settings. **You watch both children use it.** |
+| 3. Packs 1 and 2 | The middle and the outside, two new tasks, the workshop page, and the parent settings. **You watch both children use it.** Built, and waiting for that. |
 | 4. Packs 3 and 4 | Shells and the family secret, the third new task, and the full checks |
 
 ---

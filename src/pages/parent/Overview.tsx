@@ -15,20 +15,23 @@ const ago = (day: Day | null) => {
 }
 
 function ChildCard({ child }: { child: Child }) {
-  const o = useReport(child)?.overview
+  const report = useReport(child)
+  const o = report?.overview
   return (
     <article className="plain-card">
       <header><span className={`avatar colour-${child.colour}`}><Picture name={child.picture} /></span><h2>{child.name}</h2></header>
-      {!o ? <p>{t.loading}</p> : (
+      {!report || !o ? <p>{t.loading}</p> : (
         <>
+          {report.phases.length > 1 && <p><strong>{t.phaseName[report.now.id]}</strong></p>}
           <dl>
             <div><dt>{t.lastPlayed}</dt><dd>{ago(o.lastPlayed)}</dd></div>
             <div><dt>{t.thisWeek}</dt><dd>{o.sessionsThisWeek}</dd></div>
-            <div><dt>{t.learning}</dt><dd>{o.stages.learning}</dd></div>
-            <div><dt>{t.strong}</dt><dd>{o.stages.strong}</dd></div>
-            <div><dt>{t.longTerm}</dt><dd>{o.stages.longTerm}</dd></div>
+            <div><dt>{t.learning}</dt><dd>{report.now.stages.learning}</dd></div>
+            <div><dt>{t.strong}</dt><dd>{report.now.stages.strong}</dd></div>
+            <div><dt>{t.longTerm}</dt><dd>{report.now.stages.longTerm}</dd></div>
           </dl>
           <p className="next-step"><strong>{t.next}:</strong> {nextSentence(child, o.next)}</p>
+          {report.ready && <p className="next-step">{t.phaseReady(child.name, t.phaseName[report.ready])} <Link className="plain-link" to={`/parent/children/${child.id}`}>{t.openIt}</Link></p>}
         </>
       )}
       <Link className="plain" to={`/parent/child/${child.id}`} aria-label={t.detailsOf(child.name)}>{t.details}</Link>

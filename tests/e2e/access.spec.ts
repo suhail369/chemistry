@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { addChildren, addSession, enterPin, expect, finish, finishPack2, finishPack3, finishPack4, finishPack5, finishPack6, lesson, next, open, openParent, play, setChild, setDay, startChromium, startIodine, startMetals, startPack2, startPack3, startPack4, startPack5, startPack6, startPlatinum, startThreeSteps, startZinc, test } from './helpers'
+import { addChildren, addSession, enterPin, expect, finish, finishPack2, finishPack3, finishPack4, finishPack5, finishPack6, lesson, next, open, openParent, play, setChild, setDay, startChromium, startIodine, startMetals, startPack2, startPack3, startPack4, startPack5, startPack6, startPlatinum, startThreeSteps, startZinc, finishAtoms1, finishAtoms2, startAtoms, startBalance, startElectrons, startNeutrons, test } from './helpers'
 
 const problems = async (page: Page, where: string) => {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
@@ -16,6 +16,8 @@ const PLACES = [
   ['Pack 4', startPack4], ['chromium and nickel', startChromium], ['the Pack 4 challenge', finishPack4],
   ['Pack 5', startPack5], ['platinum and gold', startPlatinum], ['the Pack 5 challenge', finishPack5],
   ['Pack 6', startPack6], ['zinc and lead', startZinc], ['the Pack 6 challenge', finishPack6],
+  ['the nucleus and protons', startAtoms], ['neutrons', startNeutrons], ['the first atom challenge', finishAtoms1],
+  ['electrons', startElectrons], ['balance', startBalance], ['the second atom challenge', finishAtoms2],
 ] as const
 
 for (const [place, start] of PLACES) test(`no accessibility faults in a session: ${place}`, async ({ page, family }) => {
@@ -110,6 +112,45 @@ for (const [name, width, height] of [['small phone', 320, 640], ['phone', 390, 8
         return [...(wide > 0 ? [`${w}: ${wide}px too wide`] : []), ...small.map((s) => `${w}: small ${s}`), ...cut.map((c) => `${w}: cut off ${c}`)]
       }, where))
     }
+    expect(found).toEqual([])
+  })
+}
+
+for (const [name, width, height] of [['small phone', 320, 640], ['phone', 390, 844], ['tablet upright', 768, 1024], ['laptop', 1366, 700]] as const) {
+  test(`Explore and the atom workshop have no faults, and fit a ${name}`, async ({ page, family }) => {
+    await still(page)
+    await page.setViewportSize({ width, height })
+    await addChildren(family, 'Asha')
+    await startBalance(family, 'asha')
+    await open(page)
+    await page.getByRole('button', { name: 'Asha' }).click()
+    const found: string[] = []
+    const check = async (where: string) => {
+      found.push(...await problems(page, where))
+      found.push(...await page.evaluate((w) => {
+        const wide = document.documentElement.scrollWidth - document.documentElement.clientWidth
+        const small = [...document.querySelectorAll<HTMLElement>('main button, main a, dialog button')].filter((e) => e.offsetWidth && Math.min(e.offsetWidth, e.offsetHeight) < 44).map((e) => `${w}: small ${e.textContent} ${e.offsetWidth}x${e.offsetHeight}`)
+        return [...(wide > 0 ? [`${w}: ${wide}px too wide`] : []), ...small]
+      }, where))
+    }
+    await page.getByRole('link', { name: 'Explore' }).click()
+    await check('explore')
+    await page.getByRole('link', { name: 'The atom workshop' }).click()
+    await expect(page.locator('.shelf-drawer')).toHaveCount(8)
+    await check('workshop')
+    await page.getByRole('link', { name: /Electrons/i }).click()
+    await page.getByRole('button', { name: 'Tell me more' }).click()
+    await check('idea card')
+    await page.keyboard.press('Escape')
+    await expect(page.locator('dialog')).toHaveCount(0)
+    await page.goto('/parent')
+    await enterPin(page)
+    await page.getByRole('link', { name: 'See details for Asha' }).click()
+    await expect(page.getByRole('button', { name: 'Phase 2' })).toHaveAttribute('aria-pressed', 'true')
+    await check('report')
+    await page.getByRole('link', { name: 'Children', exact: true }).click()
+    await page.getByRole('link', { name: 'Edit Asha' }).click()
+    await check('edit')
     expect(found).toEqual([])
   })
 }

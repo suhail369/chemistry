@@ -41,6 +41,13 @@ const FAMILY = {
 
 const KIND = { Nonmetal: 'nonmetal', 'Noble gas': 'nonmetal', Halogen: 'nonmetal', Metalloid: 'between' }
 
+// How many neutrons most atoms of an element have, for the first 20. From the most common kind in NIST's list:
+// https://physics.nist.gov/cgi-bin/Compositions/stand_alone.pl
+const commonest = {}
+for (const { AtomicNumber: n, MassNumber, Share } of parse(readFileSync('data-sources/nist-isotopes.csv', 'utf8'))) {
+  if (!commonest[n] || Number(Share) > commonest[n].share) commonest[n] = { share: Number(Share), neutrons: MassNumber - n }
+}
+
 const elements = parse(readFileSync('data-sources/pubchem-periodic-table.csv', 'utf8')).map((r) => {
   const number = Number(r.AtomicNumber)
   const unknown = number > 103 || NEVER_SEEN.has(r.Symbol)
@@ -55,6 +62,7 @@ const elements = parse(readFileSync('data-sources/pubchem-periodic-table.csv', '
     melts: unknown || ODD[r.Symbol] ? null : celsius(r.MeltingPoint),
     boils: unknown || BOILING_NOT_AGREED.has(r.Symbol) ? null : celsius(r.BoilingPoint), // For the two that never melt, this is where they turn into a gas.
     ...(ODD[r.Symbol] && { odd: ODD[r.Symbol] }),
+    ...(commonest[number] && { neutrons: commonest[number].neutrons }),
   }
 })
 writeFileSync('src/content/periodic-table/elements.json', '[\n' + elements.map((e) => '  ' + JSON.stringify(e)).join(',\n') + '\n]\n')
