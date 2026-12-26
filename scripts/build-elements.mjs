@@ -7,6 +7,14 @@ const IUPAC_NAMES = { Al: 'Aluminium', Cs: 'Caesium' } // PubChem uses US spelli
 // PubChem gives these a state, but none has been made in an amount big enough to see.
 const NEVER_SEEN = new Set(['At', 'Fr', 'Fm', 'Md', 'No', 'Lr'])
 
+// Sources give boiling points more than 300 degrees apart, so the site does not pick one.
+const BOILING_NOT_AGREED = new Set(['Ra', 'Am'])
+
+// At normal pressure these skip a step, so the melting points PubChem lists for them are left out.
+const ODD = { He: 'neverFreezes', C: 'neverMelts', As: 'neverMelts' }
+
+const celsius = (kelvin) => (kelvin ? Math.round((Number(kelvin) - 273.15) * 10) / 10 : null)
+
 const parse = (text) => {
   const [head, ...rows] = text.trim().split(/\r?\n/).map((l) => [...l.matchAll(/(?:^|,)(?:"([^"]*)"|([^,]*))/g)].map((m) => m[1] ?? m[2]))
   return rows.map((r) => Object.fromEntries(head.map((h, i) => [h, r[i]])))
@@ -44,6 +52,9 @@ const elements = parse(readFileSync('data-sources/pubchem-periodic-table.csv', '
     family: number > 103 ? null : FAMILY[r.GroupBlock], // Too few atoms of these were ever made to be sure how they act.
     kind: unknown ? null : (KIND[r.GroupBlock] ?? 'metal'),
     state: unknown ? null : r.StandardState.toLowerCase(),
+    melts: unknown || ODD[r.Symbol] ? null : celsius(r.MeltingPoint),
+    boils: unknown || BOILING_NOT_AGREED.has(r.Symbol) ? null : celsius(r.BoilingPoint), // For the two that never melt, this is where they turn into a gas.
+    ...(ODD[r.Symbol] && { odd: ODD[r.Symbol] }),
   }
 })
 writeFileSync('src/content/periodic-table/elements.json', '[\n' + elements.map((e) => '  ' + JSON.stringify(e)).join(',\n') + '\n]\n')

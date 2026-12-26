@@ -10,16 +10,20 @@ interface Props {
   roving?: boolean
   /** On a narrow screen, slides sideways to this element. */
   startAt?: string
+  /** On a narrow screen, slides sideways to this element, but never moves the page up or down. */
+  pointAt?: string
   /** Shown on the small map, so places outside the view can be found. */
   marks?: string[]
   /** Sits in the empty space at the top of the table, or above it when the table has to pan. */
   tools?: ReactNode
+  /** The class that colours an element on the small map. Its family, unless told otherwise. */
+  tint?: (e: Element) => string
   /** Sits beside the two long rows' note, or under the tools when the table has to pan. */
   foot?: ReactNode
 }
 
 /** The 18-column table. On narrow screens it pans sideways, with a small map, and tiles never shrink. */
-export function PeriodicGrid({ tile, label, roving, startAt, marks, tools, foot }: Props) {
+export function PeriodicGrid({ tile, label, roving, startAt, pointAt, marks, tools, foot, tint = (e) => `family-${e.family ?? 'unknown'}` }: Props) {
   const scroller = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<{ left: number; width: number } | null>(null)
   const [focused, setFocused] = useState(startAt ?? 'H')
@@ -41,10 +45,17 @@ export function PeriodicGrid({ tile, label, roving, startAt, marks, tools, foot 
   useLayoutEffect(() => {
     if (panning && startAt) scroller.current!.querySelector(`[data-cell="${startAt}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center' })
   }, [panning, startAt])
+  useLayoutEffect(() => {
+    const el = scroller.current!, cell = pointAt && el.querySelector<HTMLElement>(`[data-cell="${pointAt}"]`)
+    if (!panning || !cell) return
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+    el.scrollTo({ left: cell.offsetLeft + cell.offsetWidth / 2 - el.clientWidth / 2, behavior: still ? 'auto' : 'smooth' })
+  }, [panning, pointAt])
 
   const onKeyDown = (e: KeyboardEvent) => {
     const step = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[e.key]
-    if (!roving || !step) return
+    // Only tiles use the arrow keys this way. The slider sits inside the table too, and needs them for itself.
+    if (!roving || !step || !(e.target as HTMLElement).closest('.cell')) return
     e.preventDefault()
     const from = ELEMENTS.find((x) => x.symbol === focused)!
     const ahead = ELEMENTS.filter((x) => (step[0] ? (x.row - from.row) * step[0] > 0 : x.row === from.row && (x.col - from.col) * step[1] > 0))
@@ -80,7 +91,7 @@ export function PeriodicGrid({ tile, label, roving, startAt, marks, tools, foot 
           const el = scroller.current!
           el.scrollTo({ left: ((e.clientX - box.left) / box.width) * el.scrollWidth - el.clientWidth / 2, behavior: 'smooth' })
         }}>
-          {ELEMENTS.map((e) => <i key={e.symbol} className={`family-${e.family ?? 'unknown'}${marks?.includes(e.symbol) ? ' is-marked' : ''}`} style={{ gridRow: e.row, gridColumn: e.col }} />)}
+          {ELEMENTS.map((e) => <i key={e.symbol} className={`${tint(e)}${marks?.includes(e.symbol) ? ' is-marked' : ''}`} style={{ gridRow: e.row, gridColumn: e.col }} />)}
           <b style={{ left: `${view.left * 100}%`, width: `${view.width * 100}%` }} />
         </div>
       )}

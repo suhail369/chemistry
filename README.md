@@ -10,8 +10,8 @@ Phase 1 covers the periodic table. A child who finishes it should still know 30 
 |---|---|---|
 | 1. Plan | Page map, data structure, wireframes, helium's exact words | Approved |
 | 2. Pack 1 | Hydrogen, helium, nitrogen, oxygen and neon, working from start to finish | Built and live |
-| 3. All 30 starters | Packs 2 to 6, three table views, hot and cold slider | Packs 2 to 4 live, Pack 5 merged. **Pack 6 built, waiting for approval.** The views and the slider are not started |
-| 4. Finish | Full parent section, sounds, full offline and accessibility checks | Sounds built early, waiting for approval. The rest is not started |
+| 3. All 30 starters | Packs 2 to 6, three table views, hot and cold slider | Packs 2 to 6 live. **The views and the slider are built, waiting for approval** |
+| 4. Finish | Full parent section, sounds, full offline and accessibility checks | Sounds built early, and live. The rest is not started |
 
 The design is in [docs/checkpoint-1-plan.md](docs/checkpoint-1-plan.md).
 
@@ -142,6 +142,9 @@ Every device asks for the new PIN within about an hour.
 
 - **Metals.** Boron, silicon, germanium, arsenic, antimony, tellurium and polonium count as metalloids, following PubChem. The site says each is "almost a metal". Sources differ on this list.
 - **Colours on the table.** Colour shows the family. Pale means not met yet. Bright with a mark means learned. Families follow PubChem's groups, with simpler names, and each card shows the scientists' name too. Lessons and tests keep every tile gold, because a family colour there would give answers away.
+- **Hot and cold slider.** Melting and boiling points come from PubChem, at normal pressure. The slider moves evenly between familiar places, so the degrees do not: otherwise freezer, room and oven would sit on one spot.
+- **Odd ones on the slider.** Helium never freezes, and carbon and arsenic go straight from solid to gas. PubChem lists melting points for these three, but at normal pressure none of them melts from a solid, so the site leaves those numbers out.
+- **Where the temperature sources differ.** Sources put the boiling points of radium and americium more than 300 °C apart, so the site says "Nobody knows yet" above their melting points. PubChem has no boiling point for protactinium, berkelium, californium or einsteinium, and those are treated the same way. Smaller differences follow PubChem: lithium, gallium, tungsten and neptunium (boiling), and selenium, thorium and berkelium (melting). No sentence on the slider depends on any of these numbers.
 - **Unknown facts.** Elements 104 to 118, and a few very rare ones, have too little checked data. Their cards say so.
 - **Spelling.** Names follow IUPAC: aluminium, caesium and sulfur.
 - **Memory clues.** Every element has one short trick for its symbol. It shows with the symbol, on the element's card, and after a missed symbol. It is never tested. To change one, edit `clue` in the pack file.

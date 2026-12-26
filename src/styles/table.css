@@ -5,7 +5,7 @@
 .grid-scroll { overflow-x: auto; overflow-y: hidden; padding: 10px; scrollbar-width: none; }
 .grid-wrap:not(.is-panning) .grid-scroll { overflow: visible; }
 .grid-scroll::-webkit-scrollbar { display: none; }
-.grid { position: relative; display: grid; gap: 4px; grid-template-columns: repeat(18, minmax(48px, 1fr)); width: max(932px, min(100%, calc((100dvh - 180px) * 1.86))); margin: 0 auto; }
+.grid { position: relative; display: grid; gap: 4px; grid-template-columns: repeat(18, minmax(48px, 1fr)); width: max(932px, min(100%, calc((100dvh - 240px) * 1.86))); margin: 0 auto; }
 .cell { position: relative; aspect-ratio: 1; container-type: inline-size; }
 .cell .tile, .cell .blank { --size: 100cqw; width: 100%; }
 .cell .tile { font-size: 100cqw; }
@@ -49,14 +49,81 @@
 .sample { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; background: var(--t); box-shadow: inset 0 -3px 0 var(--t-edge); }
 .sample .specimen { width: 19px; height: 19px; }
 .grid-foot { grid-row: 8; grid-column: 8 / -1; align-self: center; justify-self: end; }
-.table-key { gap: 8px; width: 100%; }
+.table-key { gap: 8px; width: 100%; align-self: stretch; }
 .families { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; }
 .family-chip { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: .28em; min-height: 44px; padding: 3px 6px 6px; border-radius: 12px; background: var(--f); color: var(--ink); font-weight: 700; font-size: 16px; line-height: 1.05; box-shadow: inset 0 -4px 0 var(--f-edge); }
 .family-chip span { white-space: nowrap; }
 .family-chip.is-off { background: var(--f-pale); box-shadow: none; }
 .family-chip[aria-pressed=true] { outline: 4px solid var(--paper); outline-offset: 1px; }
-.grid-gap .table-key { grid-template-columns: 104px minmax(0, 1fr); gap: 16px; padding: 0 14px; }
-.grid-gap .go-tool { flex-direction: column; gap: 4px; width: 100%; height: 100%; padding: 8px 10px 12px; }
+.grid-gap .table-key, .grid-gap .finder-letters { padding: 0 14px; }
+
+/* ---- The three views ---- */
+.view-bar { display: flex; align-items: center; gap: 14px; width: 100%; max-width: max(932px, calc((100dvh - 240px) * 1.86)); min-height: 52px; }
+.views { flex: none; display: flex; gap: 4px; padding: 4px; border-radius: 16px; background: var(--felt-deep); }
+.views button { min-height: 44px; padding: 2px 15px; border-radius: 12px; font: 700 17px/1.1 var(--display); color: var(--paper); }
+.views .is-on { background: var(--paper); color: var(--ink); }
+.go-tool { flex: none; min-height: 48px; }
+.view-bar .say { flex: 1; gap: 10px; min-width: 0; }
+.view-bar .speaker { width: 48px; height: 48px; background: var(--paper); color: var(--ink); box-shadow: none; }
+.view-bar .say-text { font-size: 20px; line-height: 1.2; }
+
+/* Each look has a pattern as well as a colour. Metals shine, liquids have a wavy top, gases are dotted and have no edge. */
+.look { --shine: linear-gradient(115deg, transparent 34%, rgb(255 255 255 / .8) 34% 44%, transparent 44% 50%, rgb(255 255 255 / .8) 50% 54%, transparent 54%); transition: background-color .4s, border-radius .4s; }
+.look-metal { --f: #b4c3d1; --t: #b4c3d1; --t-edge: #6b7f92; background: var(--shine), #b4c3d1; }
+.look-between { --f: #d9bf98; --t: #f3b562; --t-edge: #8d7a5b; background: linear-gradient(115deg, #b4c3d1 24%, rgb(255 255 255 / .85) 24% 32%, #b4c3d1 32% 48%, #f3b562 48%); }
+.look-nonmetal { --f: #f3b562; --t: #f3b562; --t-edge: #b2701a; background: #f3b562; }
+.look-solid { --f: #e8c48f; --t: #e8c48f; --t-edge: #9a6c30; background: #e8c48f; }
+.look-liquid { --f: #56b4ee; --t: #56b4ee; --t-edge: #2377ab; background: #56b4ee url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' preserveAspectRatio='none'%3E%3Cpath d='M0 0h48v11q-6 5-12 0t-12 0-12 0-12 0z' fill='%23d9effc'/%3E%3C/svg%3E") 0 0 / 100% 100%; }
+.look-gas { --f: #f1e9ff; --t: #f1e9ff; --t-edge: transparent; background: #f1e9ff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='%23b49be6'%3E%3Ccircle cx='24' cy='5' r='2.2'/%3E%3Ccircle cx='34' cy='9' r='2.2'/%3E%3Ccircle cx='43' cy='15' r='2.2'/%3E%3Ccircle cx='5' cy='21' r='2.2'/%3E%3Ccircle cx='42' cy='27' r='2.2'/%3E%3Ccircle cx='6' cy='32' r='2.2'/%3E%3Ccircle cx='9' cy='44' r='2.2'/%3E%3Ccircle cx='24' cy='45' r='2.2'/%3E%3Ccircle cx='39' cy='44' r='2.2'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100%; }
+.look-unknown { --f: #7f968d; --t: #b9c4bd; --t-edge: transparent; background: #b9c4bd; }
+.tile.look-liquid, .sample.look-liquid { border-radius: 10% 10% 34% 34%; }
+.tile.look-gas, .sample.look-gas { border-radius: 30%; box-shadow: none; }
+.tile.look-unknown, .sample.look-unknown { box-shadow: none; outline: 2px dashed #5d6f66; outline-offset: -2px; }
+.tile.look-unknown.is-found { outline: 4px solid var(--gold); outline-offset: 1px; }
+.family-chip.look { box-shadow: inset 0 -4px 0 var(--t-edge); }
+.family-chip.look.is-off { opacity: .45; }
+.families-kind { grid-template-columns: repeat(2, minmax(0, 1fr)); height: 100%; }
+.families-kind .family-chip { font-size: 21px; }
+.legend-count { font: 700 17px/1 var(--display); }
+.page-table:not(.view-families) .grid-link { border-color: #9fc3b7; background: none; color: #d9e8e1; }
+.look-gas .tile-number { padding: .4em 0 0 .75em; }
+
+/* Only a tile that has just changed moves: it slumps as it melts, lifts as it boils, and snaps tight as it freezes. */
+.has-changed.look-liquid { animation: melt .5s var(--ease); }
+.has-changed.look-gas { animation: boil .55s ease-out; }
+.has-changed.look-solid { animation: freeze .3s var(--ease); }
+@keyframes melt { 0% { transform: none; } 45% { transform: translateY(7%) scale(1.07, .84); } }
+@keyframes boil { 0% { transform: none; opacity: 1; } 50% { transform: translateY(-14%) scale(1.06); opacity: .55; } }
+@keyframes freeze { 0% { transform: scale(1.08); } 60% { transform: scale(.93); } }
+
+/* The hot and cold slider. The places sit exactly under the spots where the round handle stops. */
+.heat { display: grid; gap: 2px; width: 100%; align-content: center; }
+.heat-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 0 10px; font-size: 17px; font-weight: 600; }
+.heat-degrees { font: 700 19px/1.2 var(--display); white-space: nowrap; }
+.heat-slider { --thumb: 44px; -webkit-appearance: none; appearance: none; width: calc(100% - 100% / 6 + var(--thumb)); height: var(--thumb); margin: 0 auto; background: none; cursor: grab; touch-action: none; border-radius: 22px; }
+.heat-slider:active { cursor: grabbing; }
+.heat-slider::-webkit-slider-runnable-track { height: 16px; border-radius: 8px; background: linear-gradient(90deg, #3f86dd, #a9dcf5 22%, #fdf8ec 40%, #ffcf55 60%, #ff8a3d 80%, #dd3a26); box-shadow: inset 0 0 0 2px var(--ink); }
+.heat-slider::-moz-range-track { height: 16px; border-radius: 8px; background: linear-gradient(90deg, #3f86dd, #a9dcf5 22%, #fdf8ec 40%, #ffcf55 60%, #ff8a3d 80%, #dd3a26); box-shadow: inset 0 0 0 2px var(--ink); }
+.heat-slider::-webkit-slider-thumb { -webkit-appearance: none; width: var(--thumb); height: var(--thumb); margin-top: -14px; border: 4px solid var(--ink); border-radius: 50%; background: radial-gradient(circle, var(--ink) 0 5px, var(--gold) 6px); }
+.heat-slider::-moz-range-thumb { box-sizing: border-box; width: var(--thumb); height: var(--thumb); border: 4px solid var(--ink); border-radius: 50%; background: radial-gradient(circle, var(--ink) 0 5px, var(--gold) 6px); }
+.heat-places { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.heat-places button { display: grid; justify-items: center; align-content: start; gap: 2px; min-height: 56px; padding: 2px 0; border-radius: 12px; font-size: 14px; font-weight: 600; line-height: 1.05; }
+.heat-places .icon { width: 32px; height: 32px; }
+.heat-places .is-on { background: var(--paper); color: var(--ink); }
+
+@media (max-width: 951px) {
+  .view-bar { flex-wrap: wrap; justify-content: center; }
+  .views { width: 100%; max-width: 560px; } .views button { flex: 1 1 auto; padding: 2px 6px; font-size: 16px; }
+  .view-bar .say { flex: 1 1 200px; }
+  /* The slider stays in sight while the table below it is scrolled. */
+  .is-panning .table-heat { position: sticky; top: 0; z-index: 5; margin: 0 -12px; width: auto; padding: 8px 12px; background: var(--felt); box-shadow: 0 6px 10px rgb(0 0 0 / .25); }
+}
+@media (max-width: 720px) { .view-bar { gap: 10px; } .view-bar .go-tool { padding-inline: 12px; gap: 8px; } .view-bar .say-text { font-size: 18px; }
+  /* Room for three lines always, so the table does not jump when the sentence changes. */
+  .view-bar .say { order: -1; flex: 1 1 0; min-height: 66px; } .views { order: -2; }
+  .go-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .heat-head { font-size: 16px; white-space: nowrap; } }
+@media (max-width: 400px) { .heat-places button { font-size: 13px; } }
 .page-table .grid-link { border-color: var(--f-edge); background: var(--f-pale); color: var(--ink); }
 .grid:has(.is-hidden) .grid-link { opacity: .25; }
 .page-table .map i { background: var(--f); }
