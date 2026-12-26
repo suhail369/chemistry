@@ -9,6 +9,7 @@ import { Draggable } from './Draggable'
 import { PeriodicGrid } from './PeriodicGrid'
 import { ProtonPad } from './ProtonPad'
 import { Say } from './Say'
+import { play } from './sounds'
 import { TileFace } from './Tile'
 
 const Next = ({ onClick }: { onClick: () => void }) => (
@@ -79,7 +80,7 @@ function NumberScreen({ id, next }: PartProps) {
   const label = (n: number) => byNumber(n)!.name.toLowerCase()
   const caption = !count ? t.empty : count < e.number ? t.now(count, label(count)) : count === e.number ? t.reached(count, name) : t.tooMany(count, label(count))
   return (
-    <Screen picture={<ProtonPad count={count} target={e.number} done={count === e.number} locked={done} onChange={setCount} caption={caption} />}>
+    <Screen picture={<ProtonPad count={count} target={e.number} done={count === e.number} locked={done} onChange={(n) => { setCount(n); if (n === e.number) play('right') }} caption={caption} />}>
       {done ? <><Say as="h1" live lines={[t.atoms(e.number, name), t.so(e.number, name)]} /><Next onClick={next} /></> : (
         <><Say as="h1" lines={[t.protons, t.goal(name)]} />{count === e.number && <Next onClick={() => setDone(true)} />}</>
       )}
@@ -102,7 +103,7 @@ function HomeScreen({ id, met, next }: PartProps) {
       </Screen>
     )
   }
-  const drop = () => { setPicked(false); setHome(true) }
+  const drop = () => { play('place'); setPicked(false); setHome(true) }
   const bench = (
     <div className="bench">
       {home ? <Next onClick={next} /> : (

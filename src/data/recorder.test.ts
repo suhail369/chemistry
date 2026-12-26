@@ -91,6 +91,6 @@ describe('recording a session', () => {
 describe('old or odd records', () => {
   it('fills gaps safely', () => {
     expect(readSession('x', {})).toMatchObject({ id: 'x', schemaVersion: 1, learned: [], answers: [] })
-    expect(readChild('c', { name: 'Asha', settings: { autoRead: true } }).settings).toEqual({ autoRead: true, newPerDay: 3 })
+    expect(readChild('c', { name: 'Asha', settings: { autoRead: true } }).settings).toEqual({ autoRead: true, newPerDay: 3, sounds: true })
   })
 })

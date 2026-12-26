@@ -7,7 +7,7 @@ const C = 'pt.C', P = 'pt.P', S = 'pt.S', K = 'pt.K', Ca = 'pt.Ca'
 const metal = 'pt.idea.metal'
 
 /** Living things and food hold all of these, so none of them can be a wrong answer beside another. */
-const LIVING = ['pt.H', 'pt.N', 'pt.O', C, P, S, K, Ca, 'pt.Na', 'pt.Cl', 'pt.Mg', 'pt.I', 'pt.F', 'pt.Fe']
+const LIVING = ['pt.H', 'pt.N', 'pt.O', C, P, S, K, Ca, 'pt.Na', 'pt.Cl', 'pt.Mg', 'pt.I', 'pt.F', 'pt.Fe', 'pt.Cu']
 
 const pack: PackContent = {
   id: 'pt.pack-2',
@@ -130,7 +130,7 @@ const pack: PackContent = {
       symbol: 'K',
       pictures: [
         { art: 'banana', label: 'Bananas', fits: LIVING },
-        { art: 'soft-metal', label: 'A soft, silvery metal', fits: [K, Ca, 'pt.Na', 'pt.Mg', 'pt.Al', 'pt.Fe', 'pt.Ti', 'pt.Cr', 'pt.Ni'] },
+        { art: 'soft-metal', label: 'A soft, silvery metal', fits: [K, Ca, 'pt.Na', 'pt.Mg', 'pt.Al', 'pt.Fe', 'pt.Ti', 'pt.Cr', 'pt.Ni', 'pt.Ag', 'pt.Sn', 'pt.Pt'] },
       ],
       front: fact('Potassium is in bananas.', 'harvard-k'),
       clue: [fact("Potassium's old name was kalium.", 'wiki-k'), fact("That's why it's [K].", 'wiki-k')],
@@ -225,7 +225,7 @@ const pack: PackContent = {
       needs: metal,
       prompt: 'Which ones are metals?',
       trays: ['Metal', 'Not a metal'],
-      members: [K, Ca, 'pt.Na', 'pt.Mg', 'pt.Al', 'pt.Fe', 'pt.Ti', 'pt.Cr', 'pt.Ni'],
+      members: [K, Ca, 'pt.Na', 'pt.Mg', 'pt.Al', 'pt.Fe', 'pt.Ti', 'pt.Cr', 'pt.Ni', 'pt.Cu', 'pt.Ag', 'pt.Sn', 'pt.Pt', 'pt.Au'],
       isYes: '{item} is a metal.',
       isNo: '{item} is not a metal.',
     },

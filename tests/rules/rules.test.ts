@@ -77,9 +77,14 @@ describe('the family itself', () => {
     for (const i of ['pt.H', 'pt.He', 'pt.N', 'pt.O', 'pt.Ne', 'pt.idea.atoms']) batch.set(doc(db, `${CHILD}/progress/${i}`), { ...progress, item: i })
     await assertSucceeds(batch.commit())
   })
+  it('can turn sounds on or off, also for a child added before there were sounds', async () => {
+    const db = as('parent-one')
+    for (const sounds of [false, true]) await assertSucceeds(setDoc(doc(db, CHILD), { ...child, settings: { ...child.settings, sounds } }))
+    await assertSucceeds(setDoc(doc(db, CHILD), child))
+  })
   it('cannot save the wrong shape', async () => {
     const db = as('parent-one')
-    const bad = [{ name: '' }, { name: 'x'.repeat(25) }, { birthday: '2016-01-01' }, { settings: { autoRead: true, newPerDay: 9 } }, { createdAt: 2 }]
+    const bad = [{ name: '' }, { name: 'x'.repeat(25) }, { birthday: '2016-01-01' }, { settings: { autoRead: true, newPerDay: 9 } }, { settings: { autoRead: true, newPerDay: 3, sounds: 'loud' } }, { createdAt: 2 }]
     for (const part of bad) await assertFails(setDoc(doc(db, CHILD), { ...child, ...part }))
     for (const part of [{ box: 6 }, { nextReview: 'soon' }, { item: 'pt.H' }, { extra: 1 }]) await assertFails(setDoc(doc(db, `${CHILD}/progress/pt.He`), { ...progress, ...part }))
     for (const part of [{ kind: 'other' }, { id: 'nope' }, { end: 0 }, { answers: 'none' }]) await assertFails(setDoc(doc(db, `${CHILD}/sessions/s3`), session({ id: 's3', ...part })))

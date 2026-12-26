@@ -4,6 +4,7 @@ import { child } from '../../text/en'
 import { Draggable } from '../../ui/Draggable'
 import { PeriodicGrid } from '../../ui/PeriodicGrid'
 import { Say } from '../../ui/Say'
+import { play } from '../../ui/sounds'
 import { TileFace } from '../../ui/Tile'
 import type { TaskType } from '../types'
 import { make, type PlaceData } from './make'
@@ -21,7 +22,9 @@ const place: TaskType<PlaceData> = {
       if (results) return
       setPicked(false)
       setChose(id)
-      onAnswer([{ item: task.item, right: id === key(answer), chose: null }])
+      const right = id === key(answer)
+      if (right) play('place')
+      onAnswer([{ item: task.item, right, chose: null }])
     }
     const symbolAt = (c: { row: number; col: number }) => ELEMENTS.find((e) => key(e) === key(c))!.symbol
     // Starts at the middle place, never at the right one on purpose. After an answer it shows the right one.

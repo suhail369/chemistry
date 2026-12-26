@@ -7,12 +7,12 @@ import { Bowl } from './kitchen'
 const ink = { stroke: INK, strokeWidth: 5, strokeLinejoin: 'round', strokeLinecap: 'round' } as const
 const SILVER = '#c5cfd8', SHINE = '#eef4f8', IRON = '#8b98a5', RUST = '#c4602a', RUST_DARK = '#8f3f1a', OXYGEN = '#d63d2e', COPPER = '#d98a4e', CARBON = '#24252d'
 
-const Star = ({ x, y, r }: { x: number; y: number; r: number }) => (
+export const Star = ({ x, y, r }: { x: number; y: number; r: number }) => (
   <path className="twinkle" d={`M${x} ${y - r}l${r * 0.28} ${r * 0.72} ${r * 0.72} ${r * 0.28}-${r * 0.72} ${r * 0.28}-${r * 0.28} ${r * 0.72}-${r * 0.28}-${r * 0.72}-${r * 0.72}-${r * 0.28} ${r * 0.72}-${r * 0.28}z`} fill="#fff" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
 )
 
 /** A close look at 16 atoms. `kinds` says which of them are a second or third kind. */
-const Lens = ({ x, y, from, fill, kinds, back = PAPER }: { x: number; y: number; from: string; fill: string; kinds: Record<number, string>; back?: string }) => (
+export const Lens = ({ x, y, from, fill, kinds, back = PAPER }: { x: number; y: number; from: string; fill: string; kinds: Record<number, string>; back?: string }) => (
   <g className="zoom-lens">
     <path d={from} stroke={INK} strokeWidth="3" strokeDasharray="6 7" />
     <circle cx={x} cy={y} r="60" fill={back} stroke={INK} strokeWidth="6" />

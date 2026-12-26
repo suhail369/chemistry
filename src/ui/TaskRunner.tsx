@@ -6,6 +6,7 @@ import type { Result, Task } from '../tasks/types'
 import { child } from '../text/en'
 import { Clue, clueLines } from './Clue'
 import { Say } from './Say'
+import { play } from './sounds'
 
 export interface QueuedTask {
   task: Task
@@ -54,7 +55,7 @@ export function TaskRunner({ tasks, onAnswer, onDone, side }: Props) {
     setResults(r)
     onAnswer(task, step, r)
     const ok = r.every((x) => x.right)
-    if (ok) setFinished((n) => n + 1)
+    if (ok) { play('right'); setFinished((n) => n + 1) }
     else if (step !== 'practice') setQueue([...queue, { task, step: 'practice' }])
   }
   const advance = () => {

@@ -15,6 +15,7 @@ import type { Result, Task } from '../tasks/types'
 import { child } from '../text/en'
 import { ElementLesson, IdeaLesson } from '../ui/Lesson'
 import { Say } from '../ui/Say'
+import { play } from '../ui/sounds'
 import { TaskRunner, type QueuedTask } from '../ui/TaskRunner'
 import { TileFace } from '../ui/Tile'
 import { Steps, TopBar } from '../ui/TopBar'
@@ -80,8 +81,10 @@ export function SessionPage() {
     setTasks(showTasks(items, rec.progress(), context()).map((task) => ({ task, step: 'show' })))
     setStage('show')
   }
-  function finish() {
+  function finish(passed = false) {
     rec.finish()
+    if (passed && openPack(OUTLINES, passedPacks(rec.all()))) play('opened')
+    else if (passed || touched.some((i) => isElement(i) && !missed.includes(i))) play('earned')
     setStage('end')
   }
 
@@ -126,7 +129,7 @@ export function SessionPage() {
             : <IdeaLesson key={id} id={id} onDone={done} />
         })()}
 
-        {stage === 'show' && <TaskRunner key="show" tasks={tasks} onAnswer={onAnswer} onDone={finish} />}
+        {stage === 'show' && <TaskRunner key="show" tasks={tasks} onAnswer={onAnswer} onDone={() => finish()} />}
 
         {stage === 'story' && story && (
           <section className="paper paper-story">
@@ -143,8 +146,9 @@ export function SessionPage() {
 
         {stage === 'challenge' && (
           <TaskRunner key="challenge" tasks={tasks} onAnswer={onAnswer} side={(done) => <StoryPicture name={story!.art} ready={done} />} onDone={() => {
-            setOutcome(challenge.current.right >= CHALLENGE_PASS ? 'passed' : 'again')
-            finish()
+            const passed = challenge.current.right >= CHALLENGE_PASS
+            setOutcome(passed ? 'passed' : 'again')
+            finish(passed)
           }} />
         )}
 

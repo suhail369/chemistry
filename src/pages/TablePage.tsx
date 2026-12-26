@@ -8,6 +8,7 @@ import { stageOf } from '../engine/schedule'
 import { child } from '../text/en'
 import { PeriodicGrid } from '../ui/PeriodicGrid'
 import { Say } from '../ui/Say'
+import { familySound } from '../ui/sounds'
 import { speak } from '../ui/speech'
 import { TileFace } from '../ui/Tile'
 import { TopBar } from '../ui/TopBar'
@@ -44,7 +45,7 @@ export function TablePage() {
             : <button type="button" className="go go-plain go-small go-tool" onClick={() => setFinding(true)}><Icon name="find" />{t.find}</button>}
           <div className="families" role="group" aria-label={t.families}>
             {KEY.map((f) => (
-              <button key={f} type="button" className={`family-chip family-${f}${family && family !== f ? ' is-off' : ''}`} aria-pressed={family === f} onClick={() => {
+              <button key={f} type="button" className={`family-chip family-${f}${family && family !== f ? ' is-off' : ''}`} aria-pressed={family === f} {...familySound(f)} onClick={() => {
                 setFamily(family === f ? null : f)
                 if (family !== f && me.settings.autoRead) speak([t.family[f].name])
               }}>{t.family[f].name.split(' ').map((w) => <span key={w}>{w} </span>)}</button>
@@ -67,7 +68,7 @@ export function TablePage() {
           const hidden = !shown(e)
           const kin = e.family ?? 'unknown'
           return (
-            <Link to={`/periodic-table/${e.symbol}`} data-symbol={e.symbol} tabIndex={hidden ? -1 : tabIndex} className={`tile tile-cell family-${kin} stage-${stage}${hidden ? ' is-hidden' : ''}${letter && !hidden ? ' is-found' : ''}`}>
+            <Link to={`/periodic-table/${e.symbol}`} data-symbol={e.symbol} tabIndex={hidden ? -1 : tabIndex} {...(hidden ? {} : familySound(kin))} className={`tile tile-cell family-${kin} stage-${stage}${hidden ? ' is-hidden' : ''}${letter && !hidden ? ' is-found' : ''}`}>
               <TileFace symbol={e.symbol} number={e.number} name={e.name} say={`${t.family[kin].name}. ${t.stage[stage]}.`} extra={stage !== 'new' && <Specimen stage={stage} />} />
             </Link>
           )

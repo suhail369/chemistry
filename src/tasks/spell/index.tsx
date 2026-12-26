@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Scene } from '../../art/scenes'
 import { child } from '../../text/en'
 import { Say } from '../../ui/Say'
+import { play } from '../../ui/sounds'
 import type { TaskType } from '../types'
 import { make, type SpellData } from './make'
 
@@ -30,7 +31,7 @@ const spell: TaskType<SpellData> = {
         </div>
         <div className="letters" role="group">
           {tiles.map((letter, i) => (
-            <button key={i} type="button" className="letter" disabled={!!results || full || chosen.includes(i)} aria-label={letter === letter.toUpperCase() ? `big ${letter}` : `small ${letter}`} onClick={() => setChosen([...chosen, i])}>
+            <button key={i} type="button" className="letter" disabled={!!results || full || chosen.includes(i)} aria-label={letter === letter.toUpperCase() ? `big ${letter}` : `small ${letter}`} onClick={() => { play('place'); setChosen([...chosen, i]) }}>
               {letter}
             </button>
           ))}

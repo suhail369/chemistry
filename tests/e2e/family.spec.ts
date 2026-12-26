@@ -1,4 +1,4 @@
-import { addChildren, answer, enterPin, expect, finish, finishPack2, finishPack3, finishPack4, lesson, next, open, play, saved, setDay, startPack2, test } from './helpers'
+import { addChildren, answer, enterPin, expect, finish, finishPack2, finishPack3, finishPack4, finishPack5, lesson, next, open, play, saved, setDay, startPack2, test } from './helpers'
 
 test('the PIN opens the site once, then the parent adds two children', async ({ page }) => {
   await page.goto('/')
@@ -171,8 +171,26 @@ test('the Pack 4 challenge opens the bridge, and sorts metals from every pack so
   await finish(page, { look: async (where) => { if (where.endsWith('-ask')) kinds.push(where.replace('-ask', '')) } })
   expect(kinds).toEqual(['fix', 'spell', 'build', 'fix', 'place', 'match', 'sort', 'listen'])
   await expect(page.getByText('The new bridge is open!')).toBeVisible()
-  await expect(page.getByText('A new pack is ready.')).toHaveCount(0) // Pack 5 does not exist yet.
+  await expect(page.getByText('A new pack is ready.')).toBeVisible()
   await expect.poll(async () => (await saved(family, 'asha', 'sessions')).map((s) => s.challenge).filter((c) => c?.pack === 'pt.pack-4').map((c) => [c.right, c.total, c.passed])).toEqual([[8, 8, true]])
+})
+
+test('the Pack 5 challenge makes the ship shine, and mixes bronze', async ({ page, family }) => {
+  await addChildren(family, 'Asha')
+  await finishPack5(family, 'asha')
+  await open(page)
+  await play(page, 'Asha')
+  await expect(page.getByText('Here is an old treasure ship.')).toBeVisible()
+  await next(page)
+  const kinds: string[] = []
+  await finish(page, { look: async (where) => {
+    if (where.endsWith('-ask')) kinds.push(where.replace('-ask', ''))
+    if (where === 'join-done') await expect(page.locator('.feedback')).toContainText('Now they are bronze!')
+  } })
+  expect(kinds).toEqual(['fix', 'spell', 'join', 'match', 'place', 'fix', 'build', 'listen'])
+  await expect(page.getByText('The treasure ship shines again!')).toBeVisible()
+  await expect(page.getByText('A new pack is ready.')).toHaveCount(0) // Pack 6 does not exist yet.
+  await expect.poll(async () => (await saved(family, 'asha', 'sessions')).map((s) => s.challenge).filter((c) => c?.pack === 'pt.pack-5').map((c) => [c.right, c.total, c.passed])).toEqual([[8, 8, true]])
 })
 
 test('on a phone, the salt appears above the feedback, not behind it', async ({ page, family }) => {

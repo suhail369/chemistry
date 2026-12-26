@@ -41,6 +41,7 @@ export function ChildForm({ start, onSave, onCancel }: { start: Child; onSave: (
         <div className="choices">{([1, 2, 3] as const).map((n) => <button key={n} type="button" className="pick-number" aria-pressed={c.settings.newPerDay === n} onClick={() => setC({ ...c, settings: { ...c.settings, newPerDay: n } })}>{n}</button>)}</div>
       </fieldset>
       <label className="check"><input type="checkbox" checked={c.settings.autoRead} onChange={(e) => setC({ ...c, settings: { ...c.settings, autoRead: e.target.checked } })} />{parent.autoRead}</label>
+      <label className="check"><input type="checkbox" checked={c.settings.sounds} onChange={(e) => setC({ ...c, settings: { ...c.settings, sounds: e.target.checked } })} />{parent.sounds}</label>
 
       <div className="form-end">
         <button type="submit" className="plain-main">{parent.save}</button>
