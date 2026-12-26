@@ -4,6 +4,7 @@ import type { Step } from '../engine/types'
 import { taskType } from '../tasks/registry'
 import type { Result, Task } from '../tasks/types'
 import { child } from '../text/en'
+import { Clue, clueLines } from './Clue'
 import { Say } from './Say'
 
 export interface QueuedTask {
@@ -35,8 +36,9 @@ export function TaskRunner({ tasks, onAnswer, onDone, side }: Props) {
 
   if (!current) return null
   const { task, step } = current
-  const View = taskType(task.type).View
+  const { View, clue } = taskType(task.type)
   const right = !!results?.every((r) => r.right)
+  const helps = !!clue && !!results && !right
   const again = step === 'practice' && index >= tasks.length
 
   const answer = (r: Result[]) => {
@@ -62,7 +64,8 @@ export function TaskRunner({ tasks, onAnswer, onDone, side }: Props) {
         <footer className="feedback" aria-live="polite">
           {results && (
             <>
-              {task.type !== 'sort' && <Say lines={right ? task.right : task.wrong} />}
+              {task.type !== 'sort' && <Say lines={right ? task.right : task.wrong} also={helps ? clueLines(task.item) : []} />}
+              {helps && <Clue id={task.item} />}
               <button type="button" className="go" ref={next} onClick={advance}>{child.next}<Icon name="next" /></button>
             </>
           )}

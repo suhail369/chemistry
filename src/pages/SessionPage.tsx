@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Icon, type IconName } from '../art/icons'
-import { Shop } from '../art/scenes'
+import { StoryPicture } from '../art/scenes'
 import { useFamily, usePlayer } from '../app/context'
 import { contentOf, getElement, isElement, nameOf, OUTLINES, PACKS } from '../content'
 import { now, today } from '../data/clock'
@@ -110,7 +110,7 @@ export function SessionPage() {
 
   return (
     <div className="page page-session">
-      <TopBar middle={stage !== 'nothing' && <Steps steps={steps} now={at} />} />
+      <TopBar middle={stage !== 'nothing' && <Steps steps={steps} now={at} challenge={story?.name} />} />
       <main className="stage">
         {stage === 'remember' && <TaskRunner key="remember" tasks={tasks} onAnswer={onAnswer} onDone={() => (plan.learn.length ? setStage('learn') : startEnding())} />}
 
@@ -130,7 +130,7 @@ export function SessionPage() {
 
         {stage === 'story' && story && (
           <section className="paper paper-story">
-            <Shop ready={0} />
+            <StoryPicture name={story.art} ready={0} />
             <Say as="h1" lines={story.opening} />
             <button type="button" className="go" onClick={() => {
               challenge.current = { done: 0, right: 0 }
@@ -142,7 +142,7 @@ export function SessionPage() {
         )}
 
         {stage === 'challenge' && (
-          <TaskRunner key="challenge" tasks={tasks} onAnswer={onAnswer} side={(done) => <Shop ready={done} />} onDone={() => {
+          <TaskRunner key="challenge" tasks={tasks} onAnswer={onAnswer} side={(done) => <StoryPicture name={story!.art} ready={done} />} onDone={() => {
             setOutcome(challenge.current.right >= CHALLENGE_PASS ? 'passed' : 'again')
             finish()
           }} />
@@ -152,7 +152,7 @@ export function SessionPage() {
           <section className="paper paper-end">
             {outcome !== 'none' && story && (
               <>
-                <Shop ready={outcome === 'passed' ? 8 : 5} />
+                <StoryPicture name={story.art} ready={outcome === 'passed' ? 8 : 5} />
                 <Say as="h1" lines={outcome === 'again' ? story.again : [story.passed, ...(openPack(OUTLINES, passedPacks(rec.all())) ? [child.end.newPack] : [])]} />
               </>
             )}

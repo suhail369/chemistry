@@ -4,6 +4,7 @@ import { Scene } from '../art/scenes'
 import { byNumber, contentOf, getElement, ideaOf, nameOf } from '../content'
 import type { ItemId } from '../engine/types'
 import { child } from '../text/en'
+import { Clue, clueLines } from './Clue'
 import { Draggable } from './Draggable'
 import { PeriodicGrid } from './PeriodicGrid'
 import { ProtonPad } from './ProtonPad'
@@ -95,7 +96,8 @@ function HomeScreen({ id, met, next }: PartProps) {
   if (!ready) {
     return (
       <Screen picture={<div className="well well-tile"><span className="tile tile-huge"><TileFace symbol={e.symbol} number={e.number} name={nameOf(id)} /></span></div>}>
-        <Say as="h1" lines={[child.home.short(e.symbol, nameOf(id)), c.lesson.home.shape]} />
+        <Say as="h1" lines={[child.home.short(e.symbol, nameOf(id)), c.lesson.home.shape]} also={clueLines(id)} />
+        <Clue id={id} />
         <Next onClick={() => setReady(true)} />
       </Screen>
     )

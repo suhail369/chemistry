@@ -10,6 +10,7 @@ import { make, type ListenData } from './make'
 const listen: TaskType<ListenData> = {
   type: 'listen',
   general: true,
+  clue: true,
   make,
   View({ task, results, onAnswer }) {
     const { say, options, answer } = task.data

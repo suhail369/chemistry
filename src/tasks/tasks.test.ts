@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { ELEMENTS, getElement, PACKS } from '../content'
+import { sceneNames, storyNames } from '../art/scenes'
+import { ELEMENTS, getElement, isElement, PACKS } from '../content'
 import { taskItem } from '../content/task-items'
 import { SOURCES } from '../content/sources'
+import type { PackContent } from '../content/types'
 import { coreOf, nextToLearn } from '../engine/planner'
 import { seeded } from '../engine/random'
 import { rebuild } from '../engine/schedule'
@@ -59,10 +61,14 @@ function checkFair(task: Task, taught: ItemId[]) {
   }
 }
 
+const allOf = (pack: PackContent): ItemId[] => pack.teach.flatMap((t) => [...(t.before ?? []), t.item, ...(t.after ?? [])])
+/** Packs open in order, so everything in the earlier packs has been taught. */
+const before = (pack: PackContent): ItemId[] => PACKS.filter((p) => p.order < pack.order).flatMap(allOf)
+
 /** Every state a child can be in while learning, at 1, 2 or 3 new elements a day. */
 const pathways = PACKS.flatMap((pack) => [1, 2, 3].flatMap((pace) => {
   const days: { today: ItemId[]; met: ItemId[] }[] = []
-  let met: ItemId[] = []
+  let met: ItemId[] = before(pack)
   for (;;) {
     const today = nextToLearn(pack, teach(...met), pace)
     if (!today.length) return days
@@ -132,11 +138,21 @@ describe('putting a tile home', () => {
 describe('Pack Challenge', () => {
   it('has 8 fair, mixed tasks that cover all five elements', () => {
     for (const pack of PACKS) for (let seed = 1; seed <= 60; seed++) {
-      const taught = pack.teach.flatMap((t) => [...(t.before ?? []), t.item, ...(t.after ?? [])])
+      const taught = [...before(pack), ...allOf(pack)]
       const tasks = challengeTasks(pack, contextFor(teach(...taught), DAY, seeded(seed)))
       expect(tasks).toHaveLength(8)
       expect(new Set(tasks.map((t) => t.type)).size).toBeGreaterThanOrEqual(5)
       for (const id of coreOf(pack)) expect(tasks.map((t) => t.item)).toContain(id)
+      for (const t of tasks) checkFair(t, taught)
+    }
+  })
+  it('still has 8 tasks when every element is waiting out a long gap', () => {
+    for (const pack of PACKS) for (let seed = 1; seed <= 20; seed++) {
+      const taught = [...before(pack), ...allOf(pack)]
+      const progress = teach(...taught)
+      for (const id of taught) progress[id] = { ...progress[id], box: 4, nextReview: '2027-01-10' }
+      const tasks = challengeTasks(pack, contextFor(progress, DAY, seeded(seed)))
+      expect(tasks).toHaveLength(8)
       for (const t of tasks) checkFair(t, taught)
     }
   })
@@ -155,6 +171,28 @@ describe('content', () => {
       }
       for (const i of pack.ideas) for (const q of i.questions) expect(q.options.filter((o) => o.id === q.answer)).toHaveLength(1)
     }
+  })
+  it('gives every element a memory clue that uses its symbol', () => {
+    for (const e of PACKS.flatMap((p) => p.elements)) {
+      expect(e.clue.length, e.symbol).toBeGreaterThan(0)
+      expect(e.clue.map((l) => l.text).join(' '), e.symbol).toContain(`[${e.symbol}]`)
+    }
+  })
+  it('sorts into trays that agree with the element data', () => {
+    const really: Record<string, (id: ItemId) => boolean> = {
+      loners: (id) => getElement(id).family === 'loners',
+      metals: (id) => getElement(id).kind === 'metal',
+    }
+    const taught = PACKS.flatMap(allOf).filter(isElement)
+    for (const s of PACKS.flatMap((p) => p.sorts)) {
+      expect(really[s.id], s.id).toBeTruthy()
+      expect([...s.members].sort(), s.id).toEqual(taught.filter(really[s.id]).sort())
+    }
+  })
+  it('has a drawing for every picture', () => {
+    const walk = (v: any): string[] => (v && typeof v === 'object' ? Object.entries(v).flatMap(([k, x]) => (k === 'art' ? [x as string] : k === 'story' ? [] : walk(x))) : [])
+    expect(walk(PACKS).filter((a) => !sceneNames.includes(a))).toEqual([])
+    expect(PACKS.map((p) => p.story.art).filter((a) => !storyNames.includes(a))).toEqual([])
   })
   it('gives every fact a known source', () => {
     const walk = (v: any): any[] => (v && typeof v === 'object' ? [...(typeof v.source === 'string' ? [v] : []), ...Object.values(v).flatMap(walk)] : [])

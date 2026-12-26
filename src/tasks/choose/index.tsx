@@ -9,6 +9,7 @@ import { symbolToName, type ChooseData } from './make'
 const choose: TaskType<ChooseData> = {
   type: 'choose',
   general: false,
+  clue: true,
   make: symbolToName,
   View({ task, results, onAnswer }) {
     const { show, options, answer } = task.data

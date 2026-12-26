@@ -8,6 +8,7 @@ import { make, type SpellData } from './make'
 const spell: TaskType<SpellData> = {
   type: 'spell',
   general: true,
+  clue: true,
   make,
   View({ task, results, onAnswer }) {
     const { art, name, tiles, answer } = task.data
