@@ -33,7 +33,7 @@ Elements come back after 1, 3, 7, 16 and 35 days. A parent section shows what ea
 
 ## Built with
 
-React, TypeScript and Vite. Firebase provides sign-in, data and hosting on its free plan.
+React, TypeScript and Vite. Firebase provides PIN sign-in, data and hosting on its free plan.
 
 Setup steps for running the site and connecting Firebase will be added here at Checkpoint 2, once there is something to run.
 
@@ -42,7 +42,7 @@ Setup steps for running the site and connecting Firebase will be added here at C
 This repository is public. Never add any of these to it:
 
 - a child's name, photo or progress
-- a parent's email address
+- the family PIN, or anyone's email address
 - a Firebase service account key, or any `.env` file
 
-Names and progress are stored only in the family's own database. The site has no ads, analytics or tracking.
+Names and progress are stored only in the family's own database, which opens with a family PIN. The site has no ads, analytics or tracking.

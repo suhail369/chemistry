@@ -2,7 +2,7 @@
 
 Phase 1 of a chemistry learning site for two children. This phase covers the periodic table only. No code has been written yet.
 
-This repository is public, so the children appear here as Child 1 and Child 2. No names or email addresses are stored in it.
+This repository is public, so the children appear here as Child 1 and Child 2. No names, email addresses or PINs are stored in it.
 
 **How to read the wording:** text in “curly quotes” is what a child sees and hears. Everything else is for adults.
 
@@ -56,9 +56,20 @@ Box 4 is the first review after a 16-day gap, so it supplies the first answers f
 
 **I recommend** Mumbai (`asia-south1`). Firestore supports it, and it can never be changed after the database is created. If the children mostly use the site outside India, tell me now.
 
-### Decision 4: which Google accounts may sign in?
+### Decision 4: how long should the PIN be?
 
-Tell me in chat, not in this repository. **I recommend** a personal account rather than a work one. A work account can be closed or restricted by an employer, and the children's progress belongs to that account.
+**Decided:** entry is by PIN for now, with no Google sign-in and no email check. Everything else is saved in Firebase.
+
+The PIN is now the only lock on the children's data, so its length matters. Google allows 30,000 sign-in tries a minute unless that limit is lowered.
+
+| PIN | Time to try every PIN at Google's normal limit | With the limit lowered to 60 a minute |
+|---|---|---|
+| 6 digits | About 33 minutes | About 12 days |
+| 8 digits | About 2 days | About 3 years |
+
+**I recommend** 8 digits and the lowered limit. Avoid birthdays and phone numbers. I also suggest nicknames instead of the children's full names.
+
+You choose the PIN yourself in the Firebase console. Do not send it to me or put it in this repository.
 
 ### Decision 5: what should the web address be?
 
@@ -116,8 +127,12 @@ Tell me if any of these is wrong. Otherwise I will build them this way.
 **Safety and privacy**
 
 - **You type the children's names** on the setup screen. The brief asks me to offer both names and also to keep them out of the public code. Both cannot be true.
-- **Approved email addresses live in a private Firestore list**, not in the rules file. You can add one in the Firebase console without redeploying, and they never reach this repository.
-- **PIN:** five wrong tries means a one-minute wait.
+- **One family PIN, entered once per device.** After that the device stays open, so the children can play without an adult.
+- **The parent section asks for the same PIN every time.** So do deleting a child, resetting data and changing the PIN.
+- **Google's servers check the PIN, not the web page.** A check inside the page could be skipped by anyone who can read its code. Behind the scenes, Firebase treats the PIN as the password of one family login. You never see or type an email address.
+- **Five wrong tries** means a one-minute wait on that device. This slows down a curious child. The lowered Google limit is what slows down a stranger.
+- **The parent section also opens offline**, using a scrambled copy of the PIN kept on that device. The PIN is never stored in the database.
+- **Easy to change later.** Progress belongs to the family, not to the login. Google or email sign-in can be added without moving any data.
 
 **Content**
 
@@ -141,12 +156,11 @@ Other tools: React, TypeScript, Vite, plain CSS with shared design values, and n
 ## 4. Page map
 
 ```
-Not signed in
-└── /sign-in                 One Google button. Nothing else is visible.
-    └── Not approved         "This account is not approved." Sign out.
+New device
+└── /enter                   Number pad for the family PIN. Nothing else is visible.
 
-Signed in, first time
-└── /setup                   Type each child's name, pick colour and picture, set the PIN.
+First time only
+└── /setup                   Type each child's name, pick colour and picture.
 
 Children
 ├── /                        “Who's playing?”  One large tile per child.
@@ -156,11 +170,11 @@ Children
 └── /periodic-table          118 elements, three views, find
     └── /periodic-table/:symbol    Element card, opens over the table
 
-Parent (PIN needed)
+Parent (PIN every time)
 ├── /parent                  Overview, one card per child
 ├── /parent/child/:id        Activity, progress, is it sticking, needs help
 ├── /parent/children         Add, edit, hide, delete, settings per child
-└── /parent/data             Download, restore, reset, change PIN, sign out
+└── /parent/data             Download, restore, reset, change PIN, lock device
 ```
 
 - The child's name and colour, “Not you?” and the sound button stay visible on every child's page.
@@ -172,11 +186,11 @@ Parent (PIN needed)
 ## 5. Data structure
 
 ```
-access/{email}                         An approved parent. Edited only in the Firebase console.
+access/{loginId}                       Which family this login opens. Edited only in the
+  familyId                             Firebase console.
 
-families/{parentUid}
+families/{familyId}
   schemaVersion, createdAt
-  pin: { salt, hash }                  Never the PIN itself
 
   children/{childId}
     schemaVersion, name, colour, picture, hidden, createdAt
@@ -201,7 +215,9 @@ families/{parentUid}
 
 | Change | Why |
 |---|---|
-| `access/{email}` added | Keeps your email address out of the public repository. |
+| `access/{loginId}` added | Only a login on this list can open anything. It also lets you replace a forgotten PIN, or add Google sign-in later, without moving data. |
+| `{familyId}` instead of `{parentUid}` | Progress no longer depends on one login. |
+| PIN hash removed | Firebase keeps the PIN in its own sign-in system, so the database never holds it. |
 | `phases/{phaseId}` added | The brief had nowhere to record which packs are open. |
 | `lastSeen` beside `lastAnswered` | Your measure depends on when a child last *saw* an element, not only when they last answered. |
 | `answersApplied` added | If this count differs from the sessions, the app knows to rebuild the progress record. |
@@ -213,12 +229,12 @@ families/{parentUid}
 
 **What the security rules check**
 
-- The visitor is signed in, the email is verified, and the email is on the approved list.
+- The visitor entered the PIN, and that login is on the access list.
 - The visitor is opening only their own family.
 - Every record has the expected fields, types and sizes.
 - A saved answer cannot be changed later. A session can only grow.
 - Progress cannot be saved for a child who has been deleted.
-- Deleting a child, resetting data and changing the PIN need a sign-in from the last 5 minutes.
+- Deleting a child or resetting data needs the PIN again within the last 5 minutes. Firebase itself applies a similar rule to changing the PIN.
 - Everything else is refused.
 
 **Deleting a child** needs the internet. The child is first marked as "being deleted", then sessions, progress and phases go, then the child. If the connection drops halfway, the app finishes the job next time.
@@ -413,19 +429,22 @@ Plain, calm and designed for a phone first. On a laptop, the cards sit side by s
 
 ### PIN
 
+The left screen appears once on each new device. The right one appears each time someone opens the parent section.
+
 ```
-┌────────────────────────────┐
-│ Parent section             │
-│ Enter your 6-digit PIN     │
-│      ●  ●  ●  ○  ○  ○      │
-│      1     2     3         │
-│      4     5     6         │
-│      7     8     9         │
-│            0     ⌫         │
-│ Forgot PIN? Sign in again  │
-│ ← Back to playing          │
-└────────────────────────────┘
+┌────────────────────────────┐  ┌────────────────────────────┐
+│ Welcome                    │  │ Parent section             │
+│ Enter your family PIN      │  │ Enter your family PIN      │
+│   ●  ●  ●  ○  ○  ○  ○  ○   │  │   ●  ●  ●  ○  ○  ○  ○  ○   │
+│      1     2     3         │  │      1     2     3         │
+│      4     5     6         │  │      4     5     6         │
+│      7     8     9         │  │      7     8     9         │
+│            0     ⌫         │  │            0     ⌫         │
+│                            │  │ ← Back to playing          │
+└────────────────────────────┘  └────────────────────────────┘
 ```
+
+**Forgotten PIN:** you replace the family login in the Firebase console. The README will list the steps. No progress is lost.
 
 ### Overview
 
@@ -534,11 +553,11 @@ First-try results sit under Activity, well away from "Is it sticking?". A note t
 │                            │
 │ Change PIN                 │
 │ Add to Home Screen: how    │
-│ Sign out                   │
+│ Lock this device           │
 └────────────────────────────┘
 ```
 
-Delete, reset and change PIN each say exactly what will be lost, then ask you to sign in again.
+Delete, reset and change PIN each say exactly what will be lost, then ask for the PIN again. All three need the internet.
 
 ---
 
@@ -649,11 +668,15 @@ I have not yet checked IUPAC's own table. That happens for all 118 elements befo
 
 ## 9. Risks
 
-**Google sign-in inside the installed iPad app: the biggest one.** Reports of the pop-up failing there go back years, and I found no official statement that it is fixed. It is the first thing I will test at Checkpoint 2. You will need to do the actual sign-in yourself. The fallback is an email address and password for the parent, also inside Firebase's free plan.
+**One PIN protects everything.** Anyone who has it can see and change both children's progress. It is weaker than a Google account, which can also ask for a second check. That is reasonable for nicknames and learning progress. Do not store anything more sensitive.
 
-**"Sign in again" may not ask for a password.** If your Google account is already signed in on the children's iPad, Google may accept a single tap. Google's documented options do not include "always ask for the password". A child could then reset the PIN. The simplest protection is to keep your Google account signed out of Safari on their iPad. The email fallback would mostly remove this risk, unless the iPad saves the password.
+**The lower sign-in limit is a manual step.** Google recommends it, and you would set it once in the Google Cloud console. I have not confirmed that a free-plan project can change it. If it cannot, I will tell you at Checkpoint 2 and suggest a longer PIN.
 
-**Anyone can download the website's code.** That is true of every website. They would find the element facts, never the children's data. An unapproved person who signs in sees one sentence and nothing else.
+**Someone could block new sign-ins for a while** by guessing over and over. Devices that are already open would keep working.
+
+**A child who sees the PIN can use it.** Cover the screen when you type it. You can change it at any time in the parent section.
+
+**Anyone can download the website's code.** That is true of every website. They would find the element facts, never the children's data. Without the PIN, a visitor sees only the number pad.
 
 **The built-in voice may mispronounce names.** I will listen to all 30 on a Mac and in the iPad simulator. A real iPad may still sound different, so I will give you a page to check in two minutes.
 
@@ -663,10 +686,10 @@ I have not yet checked IUPAC's own table. That happens for all 118 elements befo
 
 Pack 1 only: hydrogen, helium, nitrogen, oxygen and neon.
 
-1. Sign-in tested inside an installed iPad app, before anything else is built on it.
+1. PIN entry, tested first in the browser and inside the installed app on the iPad simulator.
 2. Data for all 118 elements, checked against PubChem and IUPAC, each fact with its source.
 3. The full session, the Pack Challenge and the table with cards.
-4. Two children with separate progress, the PIN, and a basic parent overview.
+4. Two children with separate progress, and a basic parent overview behind the PIN.
 5. Saving after every answer, and security rules tested in the emulator.
 6. A README with numbered Firebase steps written for a designer.
 
@@ -680,7 +703,6 @@ Left for later checkpoints: packs 2 to 6, the three views, the hot and cold slid
 - Royal Society of Chemistry: [helium](https://periodic-table.rsc.org/element/2/helium), [carbon](https://periodic-table.rsc.org/element/6/carbon), [neon](https://periodic-table.rsc.org/element/10/neon), [arsenic](https://periodic-table.rsc.org/element/33/arsenic)
 - Helium's discovery: [American Physical Society](https://www.aps.org/apsnews/2014/08/discovery-of-helium-1868), [University of Sheffield](https://winter.group.shef.ac.uk/webelements/helium/history.html)
 - Helium and freezing: [Aalto University](https://users.aalto.fi/~thunebe1/theory/helium.html)
-- Firebase: [database locations](https://firebase.google.com/docs/firestore/locations), [free plan limits](https://firebase.google.com/docs/firestore/pricing), [offline data](https://firebase.google.com/docs/firestore/manage-data/enable-offline), [emulator requirements](https://firebase.google.com/docs/emulator-suite/install_and_configure), [pop-up and redirect sign-in](https://firebase.google.com/docs/auth/web/redirect-best-practices)
-- Sign-in on installed iPad apps: [Firebase issue 77](https://github.com/firebase/firebase-js-sdk/issues/77)
-- Google sign-in options: [OpenID Connect reference](https://developers.google.com/identity/openid-connect/reference)
+- Firebase: [database locations](https://firebase.google.com/docs/firestore/locations), [free plan limits](https://firebase.google.com/docs/firestore/pricing), [offline data](https://firebase.google.com/docs/firestore/manage-data/enable-offline), [emulator requirements](https://firebase.google.com/docs/emulator-suite/install_and_configure), [password sign-in](https://firebase.google.com/docs/auth/web/password-auth), [security checklist](https://firebase.google.com/support/guides/security-checklist)
+- Google's sign-in limits: [Identity Platform quotas](https://docs.cloud.google.com/identity-platform/quotas)
 - Safari's 7-day storage limit: [WebKit tracking prevention](https://webkit.org/tracking-prevention/)
