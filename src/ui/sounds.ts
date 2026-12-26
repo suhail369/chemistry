@@ -23,12 +23,15 @@ export const SOUNDS = {
 /** Five-note scale: any two notes sound well together, so sweeping across the table is never harsh. */
 const SCALE = [440, 523, 587, 659, 784, 880, 1047, 1175, 1319, 1568]
 
-/** Each family has its own note, so the sound says the same thing as the colour. */
-export function tileNote(family: Family | 'unknown'): Note {
-  const pitch = family === 'unknown' ? 392 : SCALE[FAMILIES.indexOf(family)]
+/** A step on the scale, from 0 to 9. Null is one low note, for "nobody knows yet". */
+export function noteAt(step: number | null): Note {
+  const pitch = step === null ? 392 : SCALE[step]
   // High notes sound louder to the ear, so they are played more softly.
   return [0, pitch, 90, 0.05 * Math.sqrt(440 / Math.max(pitch, 440))]
 }
+
+/** Each family has its own note, so the sound says the same thing as the colour. */
+export const familyStep = (family: Family | 'unknown') => (family === 'unknown' ? null : FAMILIES.indexOf(family))
 
 /** A soft tap with a short ring above it, like a fingernail on enamel. Returns when it ends, in ms. */
 export function ring(ctx: BaseAudioContext, notes: readonly Note[]): number {
@@ -73,16 +76,16 @@ export function play(name: keyof typeof SOUNDS) {
 }
 
 /** A mouse moving over a tile, a finger tapping it, or the arrow keys reaching it. */
-export function playTile(family: Family | 'unknown') {
+export function playStep(step: number | null) {
   const now = performance.now()
   if (!on || ctx?.state !== 'running' || isSpeaking() || now - lastTile < 40) return
   lastTile = now
-  holdVoice(ring(ctx, [tileNote(family)]))
+  holdVoice(ring(ctx, [noteAt(step)]))
 }
 
-/** Put on anything that belongs to a family. */
-export const familySound = (family: Family | 'unknown') => ({
-  onPointerEnter: (e: { pointerType: string }) => { if (e.pointerType === 'mouse') playTile(family) },
-  onPointerUp: (e: { pointerType: string }) => { if (e.pointerType !== 'mouse') playTile(family) },
-  onFocus: (e: { currentTarget: Element }) => { if (e.currentTarget.matches(':focus-visible')) playTile(family) },
+/** Put on tiles and their key. Everything of one colour shares one note. */
+export const tileSound = (step: number | null) => ({
+  onPointerEnter: (e: { pointerType: string }) => { if (e.pointerType === 'mouse') playStep(step) },
+  onPointerUp: (e: { pointerType: string }) => { if (e.pointerType !== 'mouse') playStep(step) },
+  onFocus: (e: { currentTarget: Element }) => { if (e.currentTarget.matches(':focus-visible')) playStep(step) },
 })

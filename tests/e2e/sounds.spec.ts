@@ -110,8 +110,8 @@ test('the sounds the browser really makes are soft and short', async ({ page }) 
   await open(page)
   const made = await page.evaluate(async () => {
     const at = '/src/ui/sounds.ts'
-    const { ring, SOUNDS, tileNote } = await import(at)
-    const all: Record<string, unknown> = { ...SOUNDS, tile: [tileNote('fizzers')], top: [tileNote('bottom')] }
+    const { ring, SOUNDS, noteAt } = await import(at)
+    const all: Record<string, unknown> = { ...SOUNDS, tile: [noteAt(0)], top: [noteAt(9)] }
     return Promise.all(Object.entries(all).map(async ([name, notes]) => {
       const ctx = new OfflineAudioContext(1, 48_000 * 1.2, 48_000)
       ring(ctx, notes)
@@ -138,4 +138,29 @@ test.describe('on a touch screen', () => {
     await expect(page.locator('dialog.card')).toBeVisible()
     expect((await pitches(page)).length).toBeGreaterThan(0)
   })
+})
+
+test('the slider rings a higher note at each hotter place, and tiles sound like what they are', async ({ page, family }) => {
+  await addChildren(family, 'Asha')
+  await open(page)
+  await openTable(page, 'Asha')
+  await page.getByRole('button', { name: 'Metal or not' }).click()
+  const gold = await over(page, 'Au')
+  expect(gold.length).toBeGreaterThan(0)
+  expect(await over(page, 'Fe')).toEqual(gold)
+  expect(await over(page, 'O')).not.toEqual(gold)
+  await page.getByRole('button', { name: 'Solid, liquid or gas' }).click()
+  await page.getByRole('slider').focus()
+  await page.waitForTimeout(150)
+  const step = async (key: string, times: number) => {
+    await heard(page)
+    for (let i = 0; i < times; i++) await page.keyboard.press(key)
+    await page.waitForTimeout(60)
+    return Math.min(...await pitches(page)) // The lowest is the note itself. The other is its ring.
+  }
+  expect(await step('ArrowRight', 19)).toBe(Infinity) // Silent between places.
+  const oven = await step('ArrowRight', 1)
+  const lava = await step('ArrowRight', 20)
+  expect(lava).toBeGreaterThan(oven)
+  expect(await step('ArrowLeft', 20)).toBe(oven)
 })

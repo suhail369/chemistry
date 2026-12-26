@@ -17,10 +17,27 @@ export interface Element {
   /** Null for elements 104 to 118, which nobody has been able to study properly. */
   family: Family | null
   kind: 'metal' | 'nonmetal' | 'between' | null
-  state: 'solid' | 'liquid' | 'gas' | null
+  /** In a normal room, at 25 °C. */
+  state: State | null
+  /** In °C, at normal pressure. Null when nobody has measured it well, or when `odd` says it does not happen. */
+  melts: number | null
+  boils: number | null
+  odd?: 'neverFreezes' | 'neverMelts'
 }
+export type State = 'solid' | 'liquid' | 'gas'
 
 export const ELEMENTS: Element[] = (data as Omit<Element, 'id'>[]).map((e) => ({ ...e, id: `pt.${e.symbol}` }))
+
+/** Solid, liquid or gas at this many °C. Null means nobody knows yet. */
+export function stateAt(e: Element, celsius: number): State | null {
+  if (!e.state) return null
+  if (e.melts === null && !e.odd) return null
+  if (e.melts !== null && celsius < e.melts) return 'solid'
+  if (e.boils === null) return null
+  if (celsius >= e.boils) return 'gas'
+  return e.odd === 'neverMelts' ? 'solid' : 'liquid'
+}
+
 const elementById = new Map(ELEMENTS.map((e) => [e.id, e]))
 
 /** Adding a pack means adding a file to the packs folder. Nothing here changes. */

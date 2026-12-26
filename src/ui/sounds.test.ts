@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { FAMILIES } from '../content'
-import { SOUNDS, tileNote, type Note } from './sounds'
+import { familyStep, noteAt, SOUNDS, type Note } from './sounds'
 
 const KIN = [...FAMILIES, 'unknown'] as const
 const ends = (notes: readonly Note[]) => Math.max(...notes.map(([after, , lasts]) => after + lasts))
@@ -13,7 +13,7 @@ it('every sound is under one second and soft', () => {
   }
 })
 it('every family has its own note, short and quieter than any other sound', () => {
-  const notes = KIN.map(tileNote)
+  const notes = KIN.map((f) => noteAt(familyStep(f)))
   expect(new Set(notes.map((n) => n[1])).size).toBe(KIN.length)
   for (const n of notes) {
     expect(n[1]).toBeGreaterThan(0)
