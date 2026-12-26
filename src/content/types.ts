@@ -77,10 +77,23 @@ export interface ProblemContent {
   fits: ItemId[]
 }
 
+/** Two items that join to make something new, such as salt. Always pretend. */
+export interface JoinContent {
+  id: string
+  parts: [ItemId, ItemId]
+  art: string
+  prompt: string[]
+  right: Line
+  wrong: Line
+  /** Every other item that could join with one of the parts. These are never offered beside them. */
+  fits: ItemId[]
+}
+
 export type StoryTask =
   | { type: string; item: ItemId; prompt?: string }
   | { type: 'fix'; problem: string }
   | { type: 'sort'; sort: string }
+  | { type: 'join'; join: string }
 
 export interface PackContent {
   id: string
@@ -92,6 +105,7 @@ export interface PackContent {
   ideas: IdeaContent[]
   sorts: SortContent[]
   problems: ProblemContent[]
+  joins?: JoinContent[]
   /** `art` is a picture in src/art that gets one step closer to finished with every task. */
   story: { name: string; art: string; opening: string[]; tasks: StoryTask[]; passed: string; again: string[] }
 }

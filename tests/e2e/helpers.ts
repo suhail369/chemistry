@@ -3,11 +3,12 @@ import { randomUUID } from 'node:crypto'
 import { test as base, expect, type Page } from '@playwright/test'
 import pack1 from '../../src/content/periodic-table/packs/pack-1'
 import pack2 from '../../src/content/periodic-table/packs/pack-2'
+import pack3 from '../../src/content/periodic-table/packs/pack-3'
 import { seed } from '../../scripts/seed-emulator.mjs'
 
 const { pin } = JSON.parse(readFileSync('scripts/local-family.json', 'utf8')) as { pin: string }
 const ELEMENTS = JSON.parse(readFileSync('src/content/periodic-table/elements.json', 'utf8')) as { number: number; symbol: string; name: string; row: number; col: number }[]
-const PACKS = [pack1, pack2]
+const PACKS = [pack1, pack2, pack3]
 const LESSONS = PACKS.flatMap((p) => p.elements)
 const ROOT = 'http://127.0.0.1:8181'
 const DB = 'projects/demo-element-tray/databases/(default)/documents'
@@ -78,6 +79,22 @@ export const startMetals = async (family: Family, child: string) => {
 export const finishPack2 = async (family: Family, child: string) => {
   await startPack2(family, child)
   await rememberPack(family, child, pack2, 12, false)
+}
+
+/** Next up: the first lesson of Pack 3. */
+export const startPack3 = async (family: Family, child: string) => {
+  await startPack2(family, child)
+  await rememberPack(family, child, pack2, 12, true)
+}
+/** Next up: magnesium's lesson is behind them, then iodine and fluorine. */
+export const startIodine = async (family: Family, child: string) => {
+  await startPack3(family, child)
+  await rememberPack(family, child, pack3, 12, false, 3)
+}
+/** Next up: the Pack 3 challenge. */
+export const finishPack3 = async (family: Family, child: string) => {
+  await startPack3(family, child)
+  await rememberPack(family, child, pack3, 12, false)
 }
 
 export async function saved(family: Family, child: string, kind: 'sessions' | 'progress'): Promise<any[]> {
@@ -197,6 +214,14 @@ export async function answer(page: Page, right = true) {
       const yes = members.includes(`pt.${await tile.locator('.tile-symbol').innerText()}`)
       await tile.click()
       await page.locator('.tray').nth(yes === right ? 0 : 1).click()
+    }
+  } else if (kind === 'join') {
+    const { parts } = PACKS.flatMap((p) => p.joins ?? []).find((j) => prompt.includes(j.prompt[0]))!
+    const symbols = await page.locator('.join-tiles .tile-symbol').allInnerTexts()
+    const good = parts.map((p) => p.slice(3)), bad = symbols.find((s) => !good.includes(s.trim()))!.trim()
+    for (const symbol of right ? good : [good[0], bad]) {
+      await page.locator('.join-tiles .draggable').filter({ has: page.locator('.tile-symbol', { hasText: new RegExp(`^${symbol}\\s*$`) }) }).click()
+      await page.locator('.bowl').click()
     }
   } else throw new Error(`Unknown task ${kind}`)
   await expect(page.locator('.feedback .go')).toBeVisible()

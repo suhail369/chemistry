@@ -84,7 +84,7 @@
 .card-head { display: grid; grid-template-columns: auto auto; column-gap: 14px; align-items: end; padding-right: 60px; }
 .card-big { font: 800 92px/.95 var(--display); grid-row: 1; }
 .card-number { grid-column: 2; align-self: start; font: 700 32px/1 var(--display); }
-.card-name { grid-column: 1 / -1; margin-top: 10px; font: 700 34px/1.1 var(--display); }
+.card-name { grid-column: 1 / -1; margin-top: 16px; font: 700 34px/1.1 var(--display); }
 .card-family { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font: 700 22px/1.2 var(--display); }
 .card-family i { align-self: center; width: 26px; height: 26px; border-radius: 7px; background: var(--f); box-shadow: inset 0 -4px 0 var(--f-edge); }
 .card-family small { font: 500 17px/1.2 var(--body); color: var(--ink-soft); }

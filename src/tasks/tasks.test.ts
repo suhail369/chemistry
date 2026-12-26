@@ -13,6 +13,7 @@ import { CELL_COUNT, type PlaceData } from './place/make'
 import type { ChooseData } from './choose/make'
 import type { FixData } from './fix/make'
 import type { MatchData } from './match/make'
+import { makeJoin, resultsOf, type JoinData } from './join/make'
 import type { SortData } from './sort/make'
 import type { SpellData } from './spell/make'
 import { challengeTasks, contextFor, followUp, reviewTask, showTasks } from './plan'
@@ -28,6 +29,12 @@ function rightAnswers(task: Task): string[] {
   const same = (o: Option) => o.item === task.item
   switch (task.type) {
     case 'match': return (d as MatchData).targets.filter((t) => PACKS.flatMap((p) => p.elements).flatMap((e) => e.pictures).find((p) => p.art === t.art && p.label === t.label)!.fits.includes(task.item)).map((t) => t.id)
+    case 'join': {
+      // Only the two parts may be able to make it, so there is one right pair.
+      const join = PACKS.flatMap((p) => p.joins ?? []).find((j) => j.art === d.art)!
+      const could = (d as JoinData).tiles.map((t) => t.item).filter((i) => join.parts.includes(i) || join.fits.includes(i))
+      return could.length === 2 && join.parts.every((p) => could.includes(p)) ? ['pair'] : []
+    }
     case 'fix': { const p = PACKS.flatMap((x) => x.problems).find((x) => x.item === task.item && x.art === d.art)!; return (d as FixData).options.filter((o) => p.fits.includes(o.item!)).map((o) => o.id) }
     case 'choose': return (d as ChooseData).options.filter((o) => (o.item ? same(o) : o.id === d.answer)).map((o) => o.id)
     case 'listen': return d.options.filter(same).map((o: Option) => o.id)
@@ -135,6 +142,26 @@ describe('putting a tile home', () => {
   })
 })
 
+describe('making something', () => {
+  const salt = PACKS.flatMap((p) => p.joins ?? []).find((j) => j.id === 'salt')!
+  it('waits until both parts have been taught, then offers them with two others', () => {
+    const known = [...PACKS.slice(0, 2).flatMap(allOf), 'pt.Na']
+    expect(makeJoin(salt, contextFor(teach(...known), DAY, seeded(1)))).toBeNull()
+    const task = makeJoin(salt, contextFor(teach(...known, 'pt.Cl'), DAY, seeded(1)))!
+    expect(task.data.tiles).toHaveLength(4)
+    checkFair(task, [...known, 'pt.Cl'])
+  })
+  it('comes up on the day the second part is taught', () => {
+    const met = [...PACKS.slice(0, 2).flatMap(allOf), 'pt.Na', 'pt.idea.fizzers', 'pt.Cl', 'pt.idea.grabbers']
+    for (let seed = 1; seed <= 30; seed++) expect(showTasks(['pt.Cl', 'pt.idea.grabbers'], teach(...met), contextFor(teach(...met), DAY, seeded(seed))).map((t) => t.type)).toContain('join')
+  })
+  it('counts each part on its own', () => {
+    expect(resultsOf(['pt.Na', 'pt.Cl'], ['pt.Cl', 'pt.Na']).every((r) => r.right)).toBe(true)
+    expect(resultsOf(['pt.Na', 'pt.Cl'], ['pt.He', 'pt.Na'])).toEqual([{ item: 'pt.Na', right: true, chose: null }, { item: 'pt.Cl', right: false, chose: 'pt.He' }])
+    expect(resultsOf(['pt.Na', 'pt.Cl'], ['pt.He', 'pt.C']).map((r) => r.chose)).toEqual(['pt.He', 'pt.C'])
+  })
+})
+
 describe('Pack Challenge', () => {
   it('has 8 fair, mixed tasks that cover all five elements', () => {
     for (const pack of PACKS) for (let seed = 1; seed <= 60; seed++) {
@@ -182,6 +209,8 @@ describe('content', () => {
     const really: Record<string, (id: ItemId) => boolean> = {
       loners: (id) => getElement(id).family === 'loners',
       metals: (id) => getElement(id).kind === 'metal',
+      fizzers: (id) => getElement(id).family === 'fizzers',
+      grabbers: (id) => getElement(id).family === 'grabbers',
     }
     const taught = PACKS.flatMap(allOf).filter(isElement)
     for (const s of PACKS.flatMap((p) => p.sorts)) {

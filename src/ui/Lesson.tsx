@@ -40,7 +40,7 @@ function Meet({ id, next }: PartProps) {
   const { meet } = contentOf(id)!.lesson
   const [found, setFound] = useState(false)
   return (
-    <Screen picture={<button type="button" className="scene-button" disabled={found} onClick={() => setFound(true)} aria-label={meet.tap}><Scene name={meet.art} on={found} /></button>}>
+    <Screen picture={<button type="button" className="scene-button" disabled={found} onClick={() => setFound(true)}><span className="hidden">{meet.tap}</span><Scene name={meet.art} on={found} /></button>}>
       {found ? <><Say as="h1" live lines={meet.found.map((l) => l.text)} /><Next onClick={next} /></> : (
         <><Say as="h1" lines={[meet.ask]} also={[meet.tap]} /><button type="button" className="go go-tap" onClick={() => setFound(true)}>{meet.tap}</button></>
       )}

@@ -1,4 +1,4 @@
-import { addChildren, answer, enterPin, expect, finish, finishPack2, lesson, next, open, play, saved, setDay, startPack2, test } from './helpers'
+import { addChildren, answer, enterPin, expect, finish, finishPack2, finishPack3, lesson, next, open, play, saved, setDay, startPack2, test } from './helpers'
 
 test('the PIN opens the site once, then the parent adds two children', async ({ page }) => {
   await page.goto('/')
@@ -131,8 +131,49 @@ test('the Pack 2 challenge has 8 tasks, and a missed symbol brings back its clue
   await page.locator('.feedback .go').click()
   await finish(page)
   await expect(page.getByText('The museum is open!')).toBeVisible()
-  await expect(page.getByText('A new pack is ready.')).toHaveCount(0) // Pack 3 does not exist yet.
+  await expect(page.getByText('A new pack is ready.')).toBeVisible()
   await expect.poll(async () => (await saved(family, 'asha', 'sessions')).map((s) => s.challenge).filter((c) => c?.pack === 'pt.pack-2').map((c) => [c.right, c.total, c.passed])).toEqual([[7, 8, true]])
+})
+
+test('the Pack 3 challenge starts by making salt, and only the missing part counts as missed', async ({ page, family }) => {
+  await addChildren(family, 'Asha')
+  await finishPack3(family, 'asha')
+  await open(page)
+  await play(page, 'Asha')
+  await expect(page.getByText('Guests are coming to the holiday house.')).toBeVisible()
+  await next(page)
+  const tile = (symbol: string) => page.locator('.join-tiles .draggable').filter({ has: page.locator('.tile-symbol', { hasText: new RegExp(`^${symbol}\\s*$`) }) })
+  const symbols = (await page.locator('.join-tiles .tile-symbol').allInnerTexts()).map((s) => s.trim())
+  const other = symbols.find((s) => s !== 'Na' && s !== 'Cl')!
+  await tile('Na').dragTo(page.locator('.bowl')) // One by dragging, one with the keyboard.
+  await expect(page.locator('.bowl')).toContainText('Na')
+  await tile(other).press('Enter')
+  await page.locator('.bowl').press('Enter')
+  await expect(page.locator('.feedback')).toContainText('Salt is sodium and chlorine, joined up.')
+  await expect(page.locator('.bowl')).toContainText('Cl') // The right pair is shown.
+  const made = async () => (await saved(family, 'asha', 'sessions')).flatMap((s) => s.answers).filter((a) => a.task === 'join' && a.step === 'challenge').map((a) => [a.item, a.right, a.chose])
+  await expect.poll(made).toEqual([['pt.Na', true, null], ['pt.Cl', false, `pt.${other}`]])
+  await page.locator('.feedback .go').click()
+  await finish(page)
+  await expect(page.getByText('The holiday house is ready!')).toBeVisible()
+  await expect(page.getByText('A new pack is ready.')).toHaveCount(0) // Pack 4 does not exist yet.
+  await expect.poll(async () => (await saved(family, 'asha', 'sessions')).map((s) => s.challenge).filter((c) => c?.pack === 'pt.pack-3').map((c) => [c.right, c.total, c.passed])).toEqual([[7, 8, true]])
+})
+
+test('on a phone, the salt appears above the feedback, not behind it', async ({ page, family }) => {
+  await page.setViewportSize({ width: 375, height: 740 })
+  await addChildren(family, 'Asha')
+  await finishPack3(family, 'asha')
+  await open(page)
+  await play(page, 'Asha')
+  await next(page)
+  await answer(page, true)
+  await expect(page.locator('.feedback')).toContainText('Now they are salt!')
+  const bowl = (await page.locator('.bowl').boundingBox())!, feedback = (await page.locator('.feedback').boundingBox())!
+  expect(bowl.y).toBeGreaterThanOrEqual(0)
+  expect(bowl.y + bowl.height).toBeLessThanOrEqual(feedback.y + 1)
+  await page.waitForTimeout(900)
+  if (process.env.LOOK) await page.screenshot({ path: process.env.LOOK })
 })
 
 test('two devices on the same day both count', async ({ page, browser, family }) => {

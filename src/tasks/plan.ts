@@ -9,6 +9,7 @@ import type { ItemId, ProgressMap } from '../engine/types'
 import { child } from '../text/en'
 import { nameToSymbol, symbolToName, type ChooseData } from './choose/make'
 import { makeProblem } from './fix/make'
+import { makeJoin } from './join/make'
 import { make as place } from './place/make'
 import { makeSort } from './sort/make'
 import { make as spell } from './spell/make'
@@ -65,10 +66,15 @@ export function showTasks(today: ItemId[], progress: ProgressMap, ctx: MakeConte
   const ideas = shuffle(today.map(ideaOf).filter((i) => !!i), ctx.random)
   const tasks: Task[] = []
 
-  const sort = PACKS.flatMap((p) => p.sorts).find((s) => today.includes(s.needs))
+  // Two families can arrive on the same day. One of them is sorted.
+  const [sort] = shuffle(PACKS.flatMap((p) => p.sorts).filter((s) => today.includes(s.needs)), ctx.random)
   const sorted = sort && makeSort(sort, items, ctx)
   if (sorted) tasks.push(sorted)
   else if (ideas.length) tasks.push(ideaTask(ideas.shift()!, 0, ctx.random))
+
+  const join = PACKS.flatMap((p) => p.joins ?? []).find((j) => j.parts.some((id) => today.includes(id)))
+  const joined = join && makeJoin(join, ctx)
+  if (joined) tasks.push(joined)
 
   const used = new Set<string>()
   const typeUse: Record<string, number> = {}
@@ -104,6 +110,7 @@ export function challengeTasks(pack: PackContent, ctx: MakeContext): Task[] {
       return makeProblem(problem, taskItem(problem.item), ctx)
     }
     if ('sort' in t) return makeSort(pack.sorts.find((s) => s.id === t.sort)!, [], ctx)
+    if ('join' in t) return makeJoin(pack.joins!.find((j) => j.id === t.join)!, ctx)
     return taskType(t.type).make(taskItem(t.item), { ...ctx, prompt: t.prompt })
   }).filter((t) => t !== null)
 }
