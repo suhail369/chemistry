@@ -15,6 +15,8 @@ Phase 1 covers the periodic table. A child who finishes it should still know 30 
 
 **Phase 1 is complete.** Its design is in [docs/checkpoint-1-plan.md](docs/checkpoint-1-plan.md).
 
+**Phase 2, "Inside the atom", is planned but not built.** The approved plan is in [docs/phase-2-plan.md](docs/phase-2-plan.md). Building starts once both children meet the Phase 1 measure: at least 80% right on first answers about elements not seen for 16 days or more.
+
 ## Try it on this computer
 
 This uses a pretend database. It needs no Firebase account and never touches real data.
