@@ -108,10 +108,10 @@
 .paper:has(.is-panning) .feedback { margin-top: 0; }
 /* The Check button takes the place of the empty answer strip. */
 .task:has(> .go) + .feedback:not(:has(.go)) { display: none; }
-.again { justify-self: start; padding: 4px 14px; border-radius: 10px; background: #e9dfc6; font-weight: 600; font-size: 18px; }
-/* With room beside the question, it goes in the corner, so a second try is no taller than the first. */
-@media (min-width: 960px) { .paper:has(> .again) { position: relative; } .runner:not(.runner-side) .again, .runner:has(.task-place) .again { position: absolute; top: 18px; right: 22px; } }
-@media (min-width: 1200px) { .runner-side .again { position: absolute; top: 18px; right: 22px; } }
+/* Hangs on the card's top edge like a specimen label, so a second try is no taller than the first and the note is never on the question. */
+.paper:has(> .again) { position: relative; }
+.again { position: absolute; top: -14px; right: 22px; padding: 4px 14px; border-radius: 10px; background: #e9dfc6; font-weight: 600; font-size: 18px; line-height: 1.4; }
+@media (max-width: 900px) and (orientation: portrait), (max-width: 720px) { .again { top: -18px; } }
 .task { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; justify-items: center; min-width: 0; }
 .task > .say { justify-self: start; }
 .shown { display: flex; align-items: center; justify-content: center; gap: 28px; flex-wrap: wrap; }
@@ -189,7 +189,7 @@
 .bowl-tiles { position: absolute; inset: 6% 0 auto; display: flex; justify-content: center; gap: 30px; transition: gap .5s var(--ease); }
 .is-joined .bowl-tiles { gap: 0; }
 .bowl .tile-gone { box-shadow: inset 0 0 0 4px rgb(253 248 236 / .55); }
-@media (max-width: 720px) { .join { grid-template-columns: 1fr; justify-items: center; gap: 16px; } .join-tiles { grid-template-columns: repeat(4, auto); gap: 8px; } .join-tiles .tile { --size: 70px; width: 70px; } .bowl { width: 230px; scroll-margin-bottom: 200px; } .bowl .tile { --size: 66px; width: 66px; } .task-join .hint { text-align: center; } }
+@media (max-width: 720px) { .join { grid-template-columns: 1fr; justify-items: center; gap: 16px; } .join-tiles { grid-template-columns: repeat(4, auto); gap: 8px; } .join-tiles .tile { --size: 70px; width: 70px; } .bowl { width: 230px; } .bowl .tile { --size: 66px; width: 66px; } .task-join .hint { text-align: center; } }
 
 /* ---- Pack Challenge and endings ---- */
 .shop { width: 100%; height: auto; border-radius: 18px; }
@@ -263,5 +263,22 @@
 @keyframes bubble { from { transform: translateY(26px); opacity: 0; } }
 .is-on .grab-left { animation: from-left .8s ease-in backwards; } .is-on .grab-right { animation: from-right .8s ease-in backwards; }
 @keyframes from-left { from { transform: translateX(-64px); } } @keyframes from-right { from { transform: translateX(64px); } }
-.salt-pile { opacity: 0; transform: translateY(46px); transition: transform .8s .35s ease-out, opacity .2s .35s; } .is-on .salt-pile { opacity: 1; transform: none; }
+.bowl-pile { opacity: 0; transform: translateY(46px); transition: transform .8s .35s ease-out, opacity .2s .35s; } .is-on .bowl-pile { opacity: 1; transform: none; }
 .house-pool { fill: #8a9b5a; transition: fill .8s; } .house-pool.is-clean { fill: #3db5dc; }
+.twinkle { opacity: 0; transition: opacity .5s .5s; } .is-on .twinkle { opacity: 1; }
+.lunch-wrapped { opacity: 0; transform: translateY(-18px); transition: transform .6s var(--ease), opacity .3s; } .is-on .lunch-wrapped { opacity: 1; transform: none; }
+.lunch-bare { transition: opacity .3s .2s; } .is-on .lunch-bare { opacity: 0; }
+.squash { transform-origin: 264px 212px; transition: transform .5s ease-in; } .scene:not(.is-on) .squash { transform: scaleY(1.7); }
+.new-beam { opacity: .18; transform: translateY(-34px); transition: transform .7s ease-in, opacity .3s; } .is-on .new-beam { opacity: 1; transform: none; }
+.crumbs { opacity: 0; transform: translateY(-34px); transition: transform .7s ease-in, opacity .3s; } .is-on .crumbs { opacity: 1; transform: none; }
+.pulled { transition: transform .45s .3s ease-in; } .is-on .pulled { transform: translateY(-52px); }
+.pull-lines { transition: opacity .3s .5s; } .is-on .pull-lines { opacity: 0; }
+.bike-frame { stroke: #7f7f78; transition: stroke .5s; } .is-on .bike-frame, .story-bike .bike-frame { stroke: #e8f0f6; }
+.is-on .hop { animation: hop .9s ease-out; }
+@keyframes hop { 40% { transform: translateY(-34px); } 75% { transform: translateY(0); } 87% { transform: translateY(-7px); } }
+.paint-stripe { clip-path: inset(0 100% 0 0); transition: clip-path 1.1s ease-in-out; } .is-on .paint-stripe { clip-path: inset(0); }
+.paint-brush { transition: transform 1.1s ease-in-out; } .is-on .paint-brush { transform: translateX(104px); }
+.tilt { transform-origin: 160px 119px; transition: transform .9s var(--ease); } .is-on .tilt { transform: rotate(-13deg); }
+.tap-metal { fill: #93938a; transition: fill .7s; } .is-on .tap-metal { fill: #dbe6ee; }
+.tap-shine { opacity: 0; transition: opacity .7s; } .is-on .tap-shine { opacity: 1; }
+.tap-dull { transition: opacity .5s; } .is-on .tap-dull { opacity: 0; }

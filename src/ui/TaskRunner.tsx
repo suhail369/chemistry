@@ -32,7 +32,15 @@ export function TaskRunner({ tasks, onAnswer, onDone, side }: Props) {
   const current = queue[index]
 
   useEffect(() => { frame.current?.querySelector<HTMLElement>('h1')?.focus?.() }, [index])
-  useEffect(() => { if (results) next.current?.focus({ preventScroll: true }) }, [results])
+  useEffect(() => {
+    if (!results) return
+    next.current?.focus({ preventScroll: true })
+    // On a phone the right answer could be behind the feedback, or off the side of the chart.
+    const shown = frame.current?.querySelector<HTMLElement>('.is-right, .bowl, .landed-home')
+    if (!shown) return
+    shown.style.scrollMarginBottom = `${frame.current!.querySelector<HTMLElement>('.feedback')!.offsetHeight + 8}px`
+    shown.scrollIntoView({ block: 'nearest', inline: 'center' })
+  }, [results])
 
   if (!current) return null
   const { task, step } = current

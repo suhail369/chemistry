@@ -7,7 +7,7 @@ const C = 'pt.C', P = 'pt.P', S = 'pt.S', K = 'pt.K', Ca = 'pt.Ca'
 const metal = 'pt.idea.metal'
 
 /** Living things and food hold all of these, so none of them can be a wrong answer beside another. */
-const LIVING = ['pt.H', 'pt.N', 'pt.O', C, P, S, K, Ca, 'pt.Na', 'pt.Cl', 'pt.Mg', 'pt.I', 'pt.F']
+const LIVING = ['pt.H', 'pt.N', 'pt.O', C, P, S, K, Ca, 'pt.Na', 'pt.Cl', 'pt.Mg', 'pt.I', 'pt.F', 'pt.Fe']
 
 const pack: PackContent = {
   id: 'pt.pack-2',
@@ -130,7 +130,7 @@ const pack: PackContent = {
       symbol: 'K',
       pictures: [
         { art: 'banana', label: 'Bananas', fits: LIVING },
-        { art: 'soft-metal', label: 'A soft, silvery metal', fits: [K, Ca, 'pt.Na', 'pt.Mg'] },
+        { art: 'soft-metal', label: 'A soft, silvery metal', fits: [K, Ca, 'pt.Na', 'pt.Mg', 'pt.Al', 'pt.Fe', 'pt.Ti', 'pt.Cr', 'pt.Ni'] },
       ],
       front: fact('Potassium is in bananas.', 'harvard-k'),
       clue: [fact("Potassium's old name was kalium.", 'wiki-k'), fact("That's why it's [K].", 'wiki-k')],
@@ -225,7 +225,7 @@ const pack: PackContent = {
       needs: metal,
       prompt: 'Which ones are metals?',
       trays: ['Metal', 'Not a metal'],
-      members: [K, Ca, 'pt.Na', 'pt.Mg'],
+      members: [K, Ca, 'pt.Na', 'pt.Mg', 'pt.Al', 'pt.Fe', 'pt.Ti', 'pt.Cr', 'pt.Ni'],
       isYes: '{item} is a metal.',
       isNo: '{item} is not a metal.',
     },
@@ -266,7 +266,7 @@ const pack: PackContent = {
       prompt: ['Bananas are known for one metal.', 'Which metal is it?'],
       right: fact('Bananas have potassium.', 'harvard-k'),
       wrong: fact('Bananas are known for potassium.', 'harvard-k'),
-      fits: [K, 'pt.Na', 'pt.Mg'],
+      fits: [K, 'pt.Na', 'pt.Mg', 'pt.Fe'],
     },
     {
       id: 'skeleton',
@@ -275,7 +275,7 @@ const pack: PackContent = {
       prompt: ['A skeleton needs strong bones.', 'Which metal helps to build them?'],
       right: line('Now the bones are strong!'),
       wrong: fact('Calcium helps to build bones.', 'rsc-ca'),
-      fits: [Ca, 'pt.Mg'],
+      fits: [Ca, 'pt.Mg', 'pt.Fe', 'pt.Ti'],
     },
   ],
 

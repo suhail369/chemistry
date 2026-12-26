@@ -61,7 +61,7 @@ const pack: PackContent = {
       id: He,
       symbol: 'He',
       // Rubber has carbon in it, so carbon is left out of questions with this picture.
-      pictures: [{ art: 'balloon', label: 'Floating balloon', fits: [He, H, Ne, 'pt.C'] }],
+      pictures: [{ art: 'balloon', label: 'Floating balloon', fits: [He, H, Ne, 'pt.C', 'pt.Al'] }],
       front: fact('Helium makes party balloons float.', 'rsc-he'),
       clue: [line('[He] spells he.'), line('He holds the balloon.')],
       lesson: {

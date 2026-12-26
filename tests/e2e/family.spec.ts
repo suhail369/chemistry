@@ -1,4 +1,4 @@
-import { addChildren, answer, enterPin, expect, finish, finishPack2, finishPack3, lesson, next, open, play, saved, setDay, startPack2, test } from './helpers'
+import { addChildren, answer, enterPin, expect, finish, finishPack2, finishPack3, finishPack4, lesson, next, open, play, saved, setDay, startPack2, test } from './helpers'
 
 test('the PIN opens the site once, then the parent adds two children', async ({ page }) => {
   await page.goto('/')
@@ -156,8 +156,23 @@ test('the Pack 3 challenge starts by making salt, and only the missing part coun
   await page.locator('.feedback .go').click()
   await finish(page)
   await expect(page.getByText('The holiday house is ready!')).toBeVisible()
-  await expect(page.getByText('A new pack is ready.')).toHaveCount(0) // Pack 4 does not exist yet.
+  await expect(page.getByText('A new pack is ready.')).toBeVisible()
   await expect.poll(async () => (await saved(family, 'asha', 'sessions')).map((s) => s.challenge).filter((c) => c?.pack === 'pt.pack-3').map((c) => [c.right, c.total, c.passed])).toEqual([[7, 8, true]])
+})
+
+test('the Pack 4 challenge opens the bridge, and sorts metals from every pack so far', async ({ page, family }) => {
+  await addChildren(family, 'Asha')
+  await finishPack4(family, 'asha')
+  await open(page)
+  await play(page, 'Asha')
+  await expect(page.getByText('A new bridge opens today.')).toBeVisible()
+  await next(page)
+  const kinds: string[] = []
+  await finish(page, { look: async (where) => { if (where.endsWith('-ask')) kinds.push(where.replace('-ask', '')) } })
+  expect(kinds).toEqual(['fix', 'spell', 'build', 'fix', 'place', 'match', 'sort', 'listen'])
+  await expect(page.getByText('The new bridge is open!')).toBeVisible()
+  await expect(page.getByText('A new pack is ready.')).toHaveCount(0) // Pack 5 does not exist yet.
+  await expect.poll(async () => (await saved(family, 'asha', 'sessions')).map((s) => s.challenge).filter((c) => c?.pack === 'pt.pack-4').map((c) => [c.right, c.total, c.passed])).toEqual([[8, 8, true]])
 })
 
 test('on a phone, the salt appears above the feedback, not behind it', async ({ page, family }) => {
@@ -174,6 +189,50 @@ test('on a phone, the salt appears above the feedback, not behind it', async ({ 
   expect(bowl.y + bowl.height).toBeLessThanOrEqual(feedback.y + 1)
   await page.waitForTimeout(900)
   if (process.env.LOOK) await page.screenshot({ path: process.env.LOOK })
+})
+
+test('on a phone, the feedback never hides the right answer', async ({ page, family }) => {
+  await page.setViewportSize({ width: 375, height: 740 })
+  await addChildren(family, 'Asha')
+  await finishPack4(family, 'asha')
+  await open(page)
+  await play(page, 'Asha')
+  await next(page)
+  let checked = 0
+  await finish(page, { wrong: () => true, look: async (where) => {
+    if (!where.endsWith('-done')) return
+    const right = page.locator('.is-right, .bowl, .landed-home').first()
+    if (!await right.count()) return // Atoms and trays have no single answer to point at.
+    // The answered card moves up a little as it turns green, so wait for it to settle.
+    await expect.poll(async () => {
+      const box = (await right.boundingBox())!, feedback = (await page.locator('.feedback').boundingBox())!
+      return box.y >= 0 && box.y + box.height <= feedback.y + 1 && box.x >= 0 && box.x + box.width <= 375
+    }, { message: where }).toBe(true)
+    checked++
+  } })
+  expect(checked).toBeGreaterThanOrEqual(5)
+})
+
+test('the "try again" note never sits on the question', async ({ page, family }) => {
+  await addChildren(family, 'Asha')
+  await finishPack4(family, 'asha')
+  await open(page)
+  await play(page, 'Asha')
+  await next(page)
+  let checked = 0
+  await finish(page, { wrong: () => true, look: async (where) => {
+    const again = page.locator('.again')
+    if (!where.endsWith('-ask') || !await again.count()) return
+    for (const width of [375, 768, 1024, 1240, 1440]) {
+      await page.setViewportSize({ width, height: 800 })
+      const note = (await again.boundingBox())!
+      const words = await page.locator('.task h1').evaluate((h1) => { const range = document.createRange(); range.selectNodeContents(h1); return [...range.getClientRects()].map((r) => ({ x: r.x, y: r.y, right: r.right, bottom: r.bottom })) })
+      expect(words.filter((w) => w.right > note.x && w.x < note.x + note.width && w.bottom > note.y && w.y < note.y + note.height), `${where} at ${width}`).toEqual([])
+    }
+    await page.setViewportSize({ width: 1024, height: 700 })
+    checked++
+  } })
+  expect(checked).toBe(8)
 })
 
 test('two devices on the same day both count', async ({ page, browser, family }) => {

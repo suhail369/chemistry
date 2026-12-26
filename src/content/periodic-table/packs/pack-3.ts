@@ -28,7 +28,7 @@ const pack: PackContent = {
       symbol: 'Na',
       pictures: [
         { art: 'salt', label: 'Table salt', fits: [Na, Cl, I] },
-        { art: 'street-light', label: 'Yellow street light', fits: [Na, 'pt.Ne', 'pt.P'] },
+        { art: 'street-light', label: 'Yellow street light', fits: [Na, 'pt.Ne', 'pt.P', 'pt.Fe', 'pt.Al'] },
       ],
       front: fact('Sodium is in table salt.', 'rsc-na'),
       clue: [fact("Sodium's old name was natrium.", 'wiki-names'), fact("That's why it's [Na].", 'wiki-names')],
@@ -101,7 +101,7 @@ const pack: PackContent = {
       pictures: [
         { art: 'leaf', label: 'The green in leaves', fits: LIVING },
         // Many elements burn, so most of them are left out beside this picture.
-        { art: 'bright-metal', label: 'A very bright flame', fits: [Mg, 'pt.H', 'pt.C', 'pt.P', 'pt.S', 'pt.K', 'pt.Ca', Na, 'pt.Al', 'pt.Fe', 'pt.Ti', 'pt.Li', 'pt.Zn'] },
+        { art: 'bright-metal', label: 'A very bright flame', fits: [Mg, 'pt.H', 'pt.C', 'pt.P', 'pt.S', 'pt.K', 'pt.Ca', Na, 'pt.Al', 'pt.Fe', 'pt.Ti', 'pt.Cr', 'pt.Ni', 'pt.Li', 'pt.Zn'] },
       ],
       front: fact('Magnesium is in the green of leaves.', 'rsc-mg'),
       clue: [line('[Mg] for mighty green.'), fact('Green leaves have magnesium in them.', 'rsc-mg')],
@@ -134,7 +134,7 @@ const pack: PackContent = {
       id: I,
       symbol: 'I',
       pictures: [
-        { art: 'iodised-salt', label: 'Iodised salt', fits: [I, Na, Cl, 'pt.K'] },
+        { art: 'iodised-salt', label: 'Iodised salt', fits: [I, Na, Cl, 'pt.K', 'pt.Fe'] },
         { art: 'purple-gas', label: 'A purple gas', fits: [I] },
       ],
       front: fact('Iodine is added to some salt.', 'rsc-i'),
@@ -329,7 +329,7 @@ const pack: PackContent = {
       right: fact('Sodium and chlorine join up. Now they are salt!', 'rsc-na'),
       wrong: fact('Salt is sodium and chlorine, joined up.', 'rsc-na'),
       // Each of these can also join with sodium or chlorine and make a different kind of salt.
-      fits: ['pt.K', 'pt.Ca', Mg, I, F, 'pt.Li'],
+      fits: ['pt.K', 'pt.Ca', Mg, I, F, 'pt.Li', 'pt.Al', 'pt.Fe', 'pt.Ti', 'pt.Cr', 'pt.Ni'],
     },
   ],
 

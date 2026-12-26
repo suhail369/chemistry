@@ -10,7 +10,7 @@ Phase 1 covers the periodic table. A child who finishes it should still know 30 
 |---|---|---|
 | 1. Plan | Page map, data structure, wireframes, helium's exact words | Approved |
 | 2. Pack 1 | Hydrogen, helium, nitrogen, oxygen and neon, working from start to finish | Built and live |
-| 3. All 30 starters | Packs 2 to 6, three table views, hot and cold slider | **Pack 3 built, waiting for approval.** Packs 4 to 6, the views and the slider are not started |
+| 3. All 30 starters | Packs 2 to 6, three table views, hot and cold slider | **Pack 4 built, waiting for approval.** Packs 5 and 6, the views and the slider are not started |
 | 4. Finish | Full parent section, sounds, full offline and accessibility checks | Not started |
 
 The design is in [docs/checkpoint-1-plan.md](docs/checkpoint-1-plan.md).
