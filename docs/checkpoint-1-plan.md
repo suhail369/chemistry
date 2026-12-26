@@ -75,8 +75,6 @@ You choose the PIN yourself in the Firebase console. Do not send it to me or put
 
 The Firebase project name becomes the address, for example `element-tray.web.app`. Anyone can see it, so it should not contain a child's name. **I recommend** `element-tray` if it is free.
 
-**Changed later:** the website is on Netlify, so its address ends in `netlify.app`. Firebase keeps only the PIN and the data. The same rule applies: no child's name in the address.
-
 ### Decision 6: may I install Java 25 on this Mac?
 
 The Firebase emulator lets me test against a pretend database instead of real data. Its documentation now asks for Java 25 or newer, and this Mac has Java 8. I would install it with Homebrew, beside the old one. Node 22, which the project also needs, is already installed.
