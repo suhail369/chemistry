@@ -1,0 +1,22 @@
+# Dependencies and builds
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+
+# Secrets and private data: this repository is public
+.env
+.env.*
+!.env.example
+*serviceAccount*.json
+*service-account*.json
+*-firebase-adminsdk-*.json
+private/
+
+# Firebase and local files
+.firebase/
+*-debug.log
+emulator-data/
+.DS_Store
+.claude/settings.local.json
