@@ -1,9 +1,8 @@
 import { useState } from 'react'
-import { atomArt } from '../art/atoms'
 import { Scene } from '../art/scenes'
-import { ideaOf } from '../content'
+import { bySymbol, ideaOf } from '../content'
 import type { AtomLesson as Content } from '../content/types'
-import { atomOf, isRight, startOf, type Counts } from '../tasks/atom'
+import { atomOf, isRight, shellsOf, startOf, type Counts } from '../tasks/atom'
 import { OptionCards } from '../tasks/OptionCards'
 import { child } from '../text/en'
 import type { ItemId } from '../engine/types'
@@ -11,6 +10,7 @@ import { AtomPad } from './AtomPad'
 import { Clue, clueLines } from './Clue'
 import { Next, Screen } from './Lesson'
 import { Say } from './Say'
+import { ShellPad, useShells } from './ShellPad'
 import { play } from './sounds'
 
 const t = child.atom
@@ -23,7 +23,7 @@ export function AtomLesson({ id, onDone }: { id: ItemId; onDone: () => void }) {
     <>
       <ol className="dots" aria-hidden="true">{[0, 1, 2].map((i) => <li key={i} className={i <= screen ? 'is-on' : ''} />)}</ol>
       {screen === 0 && <Look frames={lesson.look} next={() => setScreen(1)} />}
-      {screen === 1 && (lesson.try.kind === 'pick' ? <Pick content={lesson.try} id={id} next={() => setScreen(2)} /> : <Build content={lesson.try} next={() => setScreen(2)} />)}
+      {screen === 1 && (lesson.try.kind === 'pick' ? <Pick content={lesson.try} id={id} next={() => setScreen(2)} /> : lesson.try.kind === 'fill' ? <Fill content={lesson.try} next={() => setScreen(2)} /> : <Build content={lesson.try} next={() => setScreen(2)} />)}
       {screen === 2 && (
         <Screen picture={<Scene name={lesson.rule.art} />}>
           <Say as="h1" lines={lesson.rule.lines.map((l) => l.text)} also={clueLines(id)} />
@@ -40,7 +40,7 @@ function Look({ frames, next }: { frames: Content['look']; next: () => void }) {
   const { art, lines, tap } = frames[at]
   const go = () => { play('place'); setAt(at + 1) }
   return (
-    <Screen picture={<><button type="button" className="scene-button" disabled={!tap} onClick={go}><span className="hidden">{tap ?? child.done}</span>{atomArt(art)}</button>{/^(atom|core)/.test(art) && <p className="map-note">{t.map}</p>}</>}>
+    <Screen picture={<><button type="button" className="scene-button" disabled={!tap} onClick={go}><span className="hidden">{tap ?? child.done}</span><Scene name={art} /></button>{/^(atom|core|shells|outer|space)/.test(art) && <p className="map-note">{t.map}</p>}</>}>
       <Say as="h1" live lines={lines.map((l) => l.text)} also={tap ? [tap] : []} />
       {tap ? <button type="button" className="go go-tap" onClick={go}>{tap}</button> : <Next onClick={next} />}
     </Screen>
@@ -76,5 +76,19 @@ function Build({ content, next }: { content: Extract<Content['try'], { kind: 'bu
       <Say as="h1" live lines={done ? content.done.map((l) => l.text) : [content.ask]} />
       {done && <Next onClick={next} />}
     </Screen>
+  )
+}
+
+/** The same map as the task, but nothing is counted: an electron that slides back just tries again. */
+function Fill({ content, next }: { content: Extract<Content['try'], { kind: 'fill' }>; next: () => void }) {
+  const target = shellsOf(content.atom)
+  const { place, slips: _, ...pad } = useShells(target, content.from)
+  const done = pad.left === 0
+  return (
+    <section className="paper paper-try paper-fill">
+      <Say as="h1" live lines={done ? content.done.map((l) => l.text) : [content.ask]} />
+      <ShellPad number={bySymbol(content.atom)!.number} {...pad} onPlace={(shell) => { if (place(shell).done) play('right') }} />
+      {done && <Next onClick={next} />}
+    </section>
   )
 }

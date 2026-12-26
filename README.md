@@ -15,7 +15,7 @@ Phase 1 covers the periodic table. A child who finishes it should still know 30 
 
 **Phase 1 is complete.** Its design is in [docs/checkpoint-1-plan.md](docs/checkpoint-1-plan.md).
 
-**Phase 2, "Inside the atom", has begun.** The approved plan is in [docs/phase-2-plan.md](docs/phase-2-plan.md). Packs 1 and 2 of its four are built: what is in the nucleus, and what is outside it. They bring two new tasks (building an atom to order, and mending one that is wrong), and an atom workshop to explore. A child sees none of it until a parent opens Phase 2 for them, under Parent, Children, Edit. Its lessons begin after the last pack of Phase 1. Packs 3 and 4 are not built.
+**Phase 2, "Inside the atom", is built.** The approved plan is in [docs/phase-2-plan.md](docs/phase-2-plan.md). Its four packs cover what is in the nucleus, what is outside it, how electrons sit in shells, and why the families act as they do. They bring three new tasks (building an atom to order, finding the mistake in one, and filling the shells), and an atom workshop to explore. All four are live. A child sees none of it until a parent opens Phase 2 for them, under Parent, Children, Edit. Its lessons begin after the last pack of Phase 1.
 
 ## Try it on this computer
 

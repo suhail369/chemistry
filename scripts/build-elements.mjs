@@ -48,6 +48,14 @@ for (const { AtomicNumber: n, MassNumber, Share } of parse(readFileSync('data-so
   if (!commonest[n] || Number(Share) > commonest[n].share) commonest[n] = { share: Number(Share), neutrons: MassNumber - n }
 }
 
+// Electrons in each shell, for the first 20. "[Ne]3s2 3p5" is neon's shells, then 7 in shell 3.
+const CORE = { He: [2], Ne: [2, 8], Ar: [2, 8, 8] }
+function shellsOf(configuration) {
+  const shells = [...(CORE[configuration.match(/^\[(\w+)\]/)?.[1]] ?? [])]
+  for (const [, shell, count] of configuration.matchAll(/(\d)[spdf](\d+)/g)) shells[shell - 1] = (shells[shell - 1] ?? 0) + Number(count)
+  return shells
+}
+
 const elements = parse(readFileSync('data-sources/pubchem-periodic-table.csv', 'utf8')).map((r) => {
   const number = Number(r.AtomicNumber)
   const unknown = number > 103 || NEVER_SEEN.has(r.Symbol)
@@ -62,7 +70,7 @@ const elements = parse(readFileSync('data-sources/pubchem-periodic-table.csv', '
     melts: unknown || ODD[r.Symbol] ? null : celsius(r.MeltingPoint),
     boils: unknown || BOILING_NOT_AGREED.has(r.Symbol) ? null : celsius(r.BoilingPoint), // For the two that never melt, this is where they turn into a gas.
     ...(ODD[r.Symbol] && { odd: ODD[r.Symbol] }),
-    ...(commonest[number] && { neutrons: commonest[number].neutrons }),
+    ...(commonest[number] && { neutrons: commonest[number].neutrons, shells: shellsOf(r.ElectronConfiguration) }),
   }
 })
 writeFileSync('src/content/periodic-table/elements.json', '[\n' + elements.map((e) => '  ' + JSON.stringify(e)).join(',\n') + '\n]\n')

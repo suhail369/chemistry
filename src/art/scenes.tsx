@@ -1,4 +1,5 @@
 import { AtomDelivery, atomArt, AtomWorkshop } from './atoms'
+import { BigOrder, shellArt, ShellBoxes } from './shells'
 import type { ReactNode } from 'react'
 import { BODY_SCENES, Museum } from './body'
 import { Frame, range, type SceneProps } from './frame'
@@ -247,11 +248,11 @@ export const sceneNames = Object.keys(SCENES)
 
 export function Scene({ name, on = true }: { name: string; on?: boolean }) {
   const Drawing = SCENES[name]
-  return Drawing ? <Drawing on={on} /> : atomArt(name)
+  return Drawing ? <Drawing on={on} /> : atomArt(name) ?? shellArt(name)
 }
 
 /** Pack Challenge pictures. `ready` counts finished tasks, from 0 to 8. */
-const STORIES: Record<string, (p: { ready: number }) => ReactNode> = { shop: Shop, museum: Museum, house: House, 'new-bridge': NewBridge, 'treasure-ship': TreasureShip, 'night-town': NightTown, 'atom-workshop': AtomWorkshop, 'atom-delivery': AtomDelivery }
+const STORIES: Record<string, (p: { ready: number }) => ReactNode> = { shop: Shop, museum: Museum, house: House, 'new-bridge': NewBridge, 'treasure-ship': TreasureShip, 'night-town': NightTown, 'atom-workshop': AtomWorkshop, 'atom-delivery': AtomDelivery, 'shell-boxes': ShellBoxes, 'big-order': BigOrder }
 export const storyNames = Object.keys(STORIES)
 
 export function StoryPicture({ name, ready }: { name: string; ready: number }) {

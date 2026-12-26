@@ -66,7 +66,7 @@ test('one new idea a day still means one', async ({ page, family }) => {
   await expect(page.locator('.idea-chip')).toHaveCount(1)
 })
 
-test('both Pack Challenges can be passed, and the second ends the phase for now', async ({ page, family }) => {
+test('the first two Pack Challenges can be passed, and each opens the next pack', async ({ page, family }) => {
   await addChildren(family, 'Asha', 'Ravi')
   await finishAtoms1(family, 'asha')
   await finishAtoms2(family, 'ravi')
@@ -78,7 +78,7 @@ test('both Pack Challenges can be passed, and the second ends the phase for now'
   await page.goto('/')
   await play(page, 'Ravi')
   await finish(page)
-  await expect(page.getByText('You know 8 ideas about atoms!')).toBeVisible()
+  await expect(page.getByText('A new pack is ready.')).toBeVisible()
 })
 
 test('a missed order shows the right atom, gives the clue, and comes back once', async ({ page, family }) => {

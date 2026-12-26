@@ -60,6 +60,10 @@ export type AtomAsk =
   | { type: 'order'; prompt: string; atom: string; shows: Shows; change: Part[]; from?: Partial<Record<Part, number>>; anyNeutrons?: boolean }
   /** One part is out by one. The card says how the atom should be. */
   | { type: 'mistake'; atom: string; shows: Shows; part: Part; by: 1 | -1 }
+  /** Put the electrons into shells, nearest first. `from` is what is there already. */
+  | { type: 'fill'; prompt: string; atom: string; from?: number[]; explain?: Line }
+  /** One shell is out by one. Shells count from 1. */
+  | { type: 'misfit'; atom: string; shell: number; by: 1 | -1 }
 
 /** Three short screens: look, try, the rule. */
 export interface AtomLesson {
@@ -67,6 +71,7 @@ export interface AtomLesson {
   try:
     | { kind: 'pick'; ask: string; choices: (Choice & { art: string })[]; right: Line[]; wrong: Line }
     | { kind: 'build'; ask: string; atom: string; shows: Shows; change: Part[]; from?: Partial<Record<Part, number>>; anyNeutrons?: boolean; scale?: boolean; done: Line[] }
+    | { kind: 'fill'; ask: string; atom: string; from?: number[]; done: Line[] }
   rule: { art: string; lines: Line[] }
 }
 

@@ -2,7 +2,7 @@
 
 **Inside the atom.** The big question is “What is inside an atom?”
 
-This plan was approved on 26 December 2026, with every recommendation. Building began the same day, earlier than first decided ([Decision 1](#decision-1-when-does-building-start)). The groundwork and Packs 1 and 2 are built. A child sees them only when a parent opens Phase 2.
+This plan was approved on 26 December 2026, with every recommendation. Building began the same day, earlier than first decided ([Decision 1](#decision-1-when-does-building-start)). All four packs are built. Packs 3 and 4 were first meant to wait until both children had tried Packs 1 and 2. On 27 December 2026 the owner chose to build them sooner. A child sees them only when a parent opens Phase 2.
 
 This repository is public, so the children appear here as Child 1 and Child 2.
 
@@ -286,7 +286,14 @@ This is **Balance**, from Pack 2. The child already knows protons, neutrons and 
               ( 11 + )             “Fill the shells for sodium.” 🔊
 ```
 
-Drag an electron to a shell, or tap the electron and then the shell. An electron put too far out slides back, with “Shell 2 still has room.”
+Drag an electron to a shell, or tap the shell. An electron put too far out slides back, with “Shell 2 still has room.”
+
+**Settled while building:**
+
+- An electron that slides back can be tried again at once, but the task then counts as missed, so “right first time” keeps its meaning. In a lesson, nothing is counted.
+- All four shells always show, so the drawing never says how many this atom needs.
+- “Find the mistake” has a version for shells: one shell has one electron too many or too few.
+- Only two grabbers and three fizzers have 20 electrons or fewer. So the unused atom in box 4 is chlorine for grabbers, potassium for fizzers and argon for loners. They appear in lessons and as one of the choices, but no question is about them before box 4.
 
 ### The atom workshop: `/inside-the-atom`
 
@@ -361,8 +368,8 @@ I stop at each one and wait for your approval.
 |---|---|
 | 1. Plan | This document. Approved. |
 | 2. Groundwork | The site skips what it does not know, and can hold a second phase. Nothing looks different. Published first. Built. |
-| 3. Packs 1 and 2 | The middle and the outside, two new tasks, the workshop page, and the parent settings. **You watch both children use it.** Built, and waiting for that. |
-| 4. Packs 3 and 4 | Shells and the family secret, the third new task, and the full checks |
+| 3. Packs 1 and 2 | The middle and the outside, two new tasks, the workshop page, and the parent settings. **You watch both children use it.** Built and live. The children have still to try it. |
+| 4. Packs 3 and 4 | Shells and the family secret, the third new task, and the full checks. Built and live. |
 
 ---
 

@@ -24,6 +24,8 @@ export interface Element {
   odd?: 'neverFreezes' | 'neverMelts'
   /** In most atoms of this element. Only the first 20 have it, because no lesson uses the others. */
   neutrons?: number
+  /** Electrons in each shell, nearest the middle first. The same 20 elements. */
+  shells?: number[]
 }
 export type State = 'solid' | 'liquid' | 'gas'
 

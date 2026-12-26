@@ -95,7 +95,9 @@ function Bench() {
   const electrons = !!progress['in.electrons'], neutrons = electrons || !!progress['in.neutrons']
   const shows: Shows = electrons ? 'pne' : neutrons ? 'pn' : 'p'
   const [counts, setCounts] = useState<Counts>(() => atomOf('C'))
-  useSaw(['in.nucleus', 'in.protons', ...(neutrons ? ['in.neutrons', 'in.decide'] : []), ...(electrons ? ['in.electrons', 'in.balance'] : [])])
+  const [open, setOpen] = useState(false)
+  const knowsShells = !!progress['in.shells'], shells = knowsShells && open
+  useSaw(['in.nucleus', 'in.protons', ...(neutrons ? ['in.neutrons', 'in.decide'] : []), ...(electrons ? ['in.electrons', 'in.balance'] : []), ...(shells ? ['in.shells', 'in.shell-1', 'in.shell-2', 'in.shell-3'] : [])])
   const element = byNumber(counts.p)
   const caption = !element ? t.none : [t.now(element.name.toLowerCase()), electrons && (counts.p === counts.e ? t.even(counts.p) : t.uneven(counts.p, counts.e))].filter(Boolean).join(' ')
   return (
@@ -105,9 +107,10 @@ function Bench() {
         <div className="atom-picker" role="group" aria-label={t.pick}>
           {FIRST_20.map((e) => <button key={e.symbol} type="button" className="tile tile-pick" aria-pressed={counts.p === e.number} onClick={() => { play('place'); setCounts(atomOf(e.symbol)) }}><TileFace symbol={e.symbol} number={e.number} say={e.name} /></button>)}
         </div>
+        {knowsShells && <button type="button" className="go go-plain" onClick={() => { play('place'); setOpen(!open) }}>{open ? t.hideShells : t.showShells}</button>}
         <p className="map-note">{t.map}</p>
       </div>
-      <AtomPad counts={counts} shows={shows} change={[...shows] as Part[]} most={MOST} caption={caption} onChange={setCounts} />
+      <AtomPad shells={shells} counts={counts} shows={shows} change={[...shows] as Part[]} most={MOST} caption={caption} onChange={setCounts} />
     </section>
   )
 }
