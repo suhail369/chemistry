@@ -3,6 +3,10 @@ import type { ItemId } from '../engine/types'
 import data from './periodic-table/elements.json'
 import type { ElementContent, IdeaContent, PackContent } from './types'
 
+/** In the order they appear across the table. The last two are the long rows below it. */
+export const FAMILIES = ['fizzers', 'earth', 'middle', 'other', 'almost', 'nonmetals', 'grabbers', 'loners', 'top', 'bottom'] as const
+export type Family = (typeof FAMILIES)[number]
+
 export interface Element {
   id: ItemId
   number: number
@@ -10,6 +14,8 @@ export interface Element {
   name: string
   row: number
   col: number
+  /** Null for elements 104 to 118, which nobody has been able to study properly. */
+  family: Family | null
   kind: 'metal' | 'nonmetal' | 'between' | null
   state: 'solid' | 'liquid' | 'gas' | null
 }

@@ -141,6 +141,7 @@ Every device asks for the new PIN within about an hour.
 ## Good to know
 
 - **Metals.** Boron, silicon, germanium, arsenic, antimony, tellurium and polonium count as metalloids, following PubChem. The site says each is "almost a metal". Sources differ on this list.
+- **Colours on the table.** Colour shows the family. Pale means not met yet. Bright with a mark means learned. Families follow PubChem's groups, with simpler names, and each card shows the scientists' name too. Lessons and tests keep every tile gold, because a family colour there would give answers away.
 - **Unknown facts.** Elements 104 to 118, and a few very rare ones, have too little checked data. Their cards say so.
 - **Spelling.** Names follow IUPAC: aluminium and caesium.
 - **Sources.** Every checked fact in a lesson names its source in the content files. The full list is in [src/content/sources.ts](src/content/sources.ts).

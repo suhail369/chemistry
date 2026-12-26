@@ -3,28 +3,32 @@ import { Link, Outlet, useNavigate } from 'react-router'
 import { Icon, Specimen } from '../art/icons'
 import { Scene } from '../art/scenes'
 import { usePlayer } from '../app/context'
-import { contentOf, ELEMENTS, nameOf } from '../content'
+import { contentOf, ELEMENTS, FAMILIES, nameOf, type Family } from '../content'
 import { stageOf } from '../engine/schedule'
 import { child } from '../text/en'
 import { PeriodicGrid } from '../ui/PeriodicGrid'
 import { Say } from '../ui/Say'
+import { speak } from '../ui/speech'
 import { TileFace } from '../ui/Tile'
 import { TopBar } from '../ui/TopBar'
 
 const LETTERS = [...new Set(ELEMENTS.map((e) => e.symbol[0]))].sort()
 const STAGES = ['new', 'learning', 'strong', 'longTerm'] as const
+/** The two long rows need no button. Their place already sets them apart. */
+const KEY: (Family | 'unknown')[] = [...FAMILIES.filter((f) => f !== 'top' && f !== 'bottom'), 'unknown']
 
-/** The collector's tray. A specimen is earned only by remembering, never by tapping. */
+/** The collector's tray. Colour shows the family. A tile turns bright, with a mark, only by remembering, never by tapping. */
 export function TablePage() {
-  const { progress } = usePlayer()
+  const { progress, child: me } = usePlayer()
   const go = useNavigate()
   const [finding, setFinding] = useState(false)
   const [letter, setLetter] = useState<string | null>(null)
+  const [family, setFamily] = useState<Family | 'unknown' | null>(null)
   const met = Object.keys(progress).filter(contentOf)
   const t = child.table
 
   const tools = (
-    <div className="table-tools">
+    <div className={`table-tools${finding ? '' : ' table-key'}`}>
       {finding ? (
         <>
           <div className="row">
@@ -35,23 +39,36 @@ export function TablePage() {
         </>
       ) : (
         <>
-          <button type="button" className="go go-small" onClick={() => setFinding(true)}><Icon name="find" />{t.find}</button>
-          <ul className="legend">{STAGES.map((s) => <li key={s} className={`stage-${s}`}><Specimen stage={s} />{t.stage[s]}</li>)}</ul>
+          {family
+            ? <button type="button" className="go go-plain go-small go-tool" onClick={() => setFamily(null)}>{t.clear}</button>
+            : <button type="button" className="go go-plain go-small go-tool" onClick={() => setFinding(true)}><Icon name="find" />{t.find}</button>}
+          <div className="families" role="group" aria-label={t.families}>
+            {KEY.map((f) => (
+              <button key={f} type="button" className={`family-chip family-${f}${family && family !== f ? ' is-off' : ''}`} aria-pressed={family === f} onClick={() => {
+                setFamily(family === f ? null : f)
+                if (family !== f && me.settings.autoRead) speak([t.family[f].name])
+              }}>{t.family[f].name.split(' ').map((w) => <span key={w}>{w} </span>)}</button>
+            ))}
+          </div>
         </>
       )}
     </div>
   )
 
+  const foot = <ul className="legend">{STAGES.map((s) => <li key={s}><span className={`sample family-middle stage-${s}`} aria-hidden="true">{s !== 'new' && <Specimen stage={s} />}</span>{t.stage[s]}</li>)}</ul>
+  const shown = (e: (typeof ELEMENTS)[number]) => (letter ? e.symbol[0] === letter : !family || (e.family ?? 'unknown') === family)
+
   return (
     <div className="page page-table">
       <TopBar middle={<h1 className="page-title">{t.title}</h1>} />
       <main className="stage stage-table">
-        <PeriodicGrid roving tools={tools} label={t.title} startAt={letter ? ELEMENTS.find((e) => e.symbol[0] === letter)!.symbol : undefined} key={letter ?? ''} tile={(e, tabIndex) => {
+        <PeriodicGrid roving tools={tools} foot={foot} label={t.title} startAt={letter || family ? ELEMENTS.find(shown)!.symbol : undefined} tile={(e, tabIndex) => {
           const stage = stageOf(progress[e.id])
-          const hidden = !!letter && e.symbol[0] !== letter
+          const hidden = !shown(e)
+          const kin = e.family ?? 'unknown'
           return (
-            <Link to={`/periodic-table/${e.symbol}`} data-symbol={e.symbol} tabIndex={hidden ? -1 : tabIndex} className={`tile tile-cell stage-${stage}${hidden ? ' is-hidden' : ''}${letter && !hidden ? ' is-found' : ''}`}>
-              <TileFace symbol={e.symbol} number={e.number} name={e.name} say={t.stage[stage]} extra={stage !== 'new' && <Specimen stage={stage} />} />
+            <Link to={`/periodic-table/${e.symbol}`} data-symbol={e.symbol} tabIndex={hidden ? -1 : tabIndex} className={`tile tile-cell family-${kin} stage-${stage}${hidden ? ' is-hidden' : ''}${letter && !hidden ? ' is-found' : ''}`}>
+              <TileFace symbol={e.symbol} number={e.number} name={e.name} say={`${t.family[kin].name}. ${t.stage[stage]}.`} extra={stage !== 'new' && <Specimen stage={stage} />} />
             </Link>
           )
         }} />

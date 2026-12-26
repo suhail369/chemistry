@@ -24,15 +24,15 @@
 .grid-note { grid-column: 4 / -1; align-self: center; font-size: 16px; font-weight: 600; color: #cfe0d8; }
 .paper .grid-note { color: var(--ink-soft); }
 
-/* Stages use the tile's fill and a specimen shape, never colour alone. */
+/* Colour shows the family. Pale and flat means not met yet. Bright, raised and marked means learned. */
 .tile-cell { transition: transform .12s, opacity .2s; }
 .tile-cell:hover { transform: translateY(-2px); }
-.tile.stage-new { --t: #1b6357; --t-edge: #124a41; color: #e3efe9; box-shadow: inset 0 -.06em 0 var(--t-edge); }
-.tile.stage-learning { --t: var(--paper); --t-edge: #c9bb98; }
-.tile.stage-strong { --t: var(--sky); --t-edge: var(--sky-edge); }
-.tile.stage-longTerm { --t: var(--gold); --t-edge: var(--gold-edge); }
+.tile-cell, .sample { --t: var(--f); --t-edge: var(--f-edge); }
+.tile-cell.stage-new, .sample.stage-new { --t: var(--f-pale); box-shadow: none; }
+.tile-cell.stage-longTerm, .sample.stage-longTerm { outline: 3px solid var(--gold); outline-offset: -1px; }
 .specimen { width: 24px; height: 24px; flex: none; }
-.cell .specimen { position: absolute; top: 5%; right: 6%; width: 27%; height: 27%; }
+.cell .specimen { position: absolute; top: 4%; right: 5%; width: 32%; height: 32%; }
+.cell .specimen, .sample .specimen { padding: 1px; border-radius: 50%; background: var(--paper); }
 .is-hidden { opacity: .18; pointer-events: none; }
 .is-found { outline: 4px solid var(--gold); outline-offset: 1px; z-index: 1; }
 
@@ -44,10 +44,23 @@
 
 /* The empty space at the top of the table is a good place for tools. */
 .table-tools { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; justify-items: center; align-content: center; }
-.legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 20px; font-size: 17px; font-weight: 600; }
-.legend li { display: flex; align-items: center; gap: 8px; }
-.legend .specimen { padding: 2px; border-radius: 6px; width: 28px; height: 28px; color: #e3efe9; }
-.legend .stage-learning .specimen { background: var(--paper); } .legend .stage-strong .specimen { background: var(--sky); } .legend .stage-longTerm .specimen { background: var(--gold); }
+.legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; font-size: 16px; font-weight: 600; }
+.legend li { display: flex; align-items: center; gap: 7px; }
+.sample { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; background: var(--t); box-shadow: inset 0 -3px 0 var(--t-edge); }
+.sample .specimen { width: 19px; height: 19px; }
+.grid-foot { grid-row: 8; grid-column: 8 / -1; align-self: center; justify-self: end; }
+.table-key { gap: 8px; width: 100%; }
+.families { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; }
+.family-chip { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: .28em; min-height: 44px; padding: 3px 6px 6px; border-radius: 12px; background: var(--f); color: var(--ink); font-weight: 700; font-size: 16px; line-height: 1.05; box-shadow: inset 0 -4px 0 var(--f-edge); }
+.family-chip span { white-space: nowrap; }
+.family-chip.is-off { background: var(--f-pale); box-shadow: none; }
+.family-chip[aria-pressed=true] { outline: 4px solid var(--paper); outline-offset: 1px; }
+.grid-gap .table-key { grid-template-columns: 104px minmax(0, 1fr); gap: 16px; padding: 0 14px; }
+.grid-gap .go-tool { flex-direction: column; gap: 4px; width: 100%; height: 100%; padding: 8px 10px 12px; }
+.page-table .grid-link { border-color: var(--f-edge); background: var(--f-pale); color: var(--ink); }
+.grid:has(.is-hidden) .grid-link { opacity: .25; }
+.page-table .map i { background: var(--f); }
+.page-table .grid-join { border-color: #bdbdea; }
 .table-tools .speaker { width: 48px; height: 48px; background: var(--paper); color: var(--ink); box-shadow: none; }
 .table-tools .say-text { font-size: 21px; }
 .finder-letters { width: 100%; max-width: 576px; display: grid; grid-template-columns: repeat(auto-fit, minmax(40px, 1fr)); gap: 3px; }
@@ -72,6 +85,9 @@
 .card-big { font: 800 92px/.95 var(--display); grid-row: 1; }
 .card-number { grid-column: 2; align-self: start; font: 700 32px/1 var(--display); }
 .card-name { grid-column: 1 / -1; margin-top: 10px; font: 700 34px/1.1 var(--display); }
+.card-family { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font: 700 22px/1.2 var(--display); }
+.card-family i { align-self: center; width: 26px; height: 26px; border-radius: 7px; background: var(--f); box-shadow: inset 0 -4px 0 var(--f-edge); }
+.card-family small { font: 500 17px/1.2 var(--body); color: var(--ink-soft); }
 .card-stage { display: flex; gap: 8px; align-items: center; font-weight: 600; font-size: 18px; color: var(--ink-soft); }
 .card-more { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 32px; margin-top: 26px; padding-top: 22px; border-top: 4px solid var(--paper-edge); }
 .card-more section { display: grid; gap: 8px; align-content: start; }

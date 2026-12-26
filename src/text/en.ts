@@ -95,6 +95,21 @@ export const child = {
     clear: 'Show all',
     map: 'Map of the table',
     rowLink: 'These two rows fit in here.',
+    families: 'What the colours mean',
+    /** `real` is the scientists' name, shown small on the element's card. */
+    family: {
+      fizzers: { name: 'Fizzers', real: 'alkali metals' },
+      earth: { name: 'Earth metals', real: 'alkaline earth metals' },
+      middle: { name: 'Middle metals', real: 'transition metals' },
+      other: { name: 'Other metals', real: 'post-transition metals' },
+      almost: { name: 'Almost metals', real: 'metalloids' },
+      nonmetals: { name: 'Other non-metals', real: '' },
+      grabbers: { name: 'Grabbers', real: 'halogens' },
+      loners: { name: 'Loners', real: 'noble gases' },
+      top: { name: 'Top long row', real: 'lanthanides' },
+      bottom: { name: 'Bottom long row', real: 'actinides' },
+      unknown: { name: 'Not known yet', real: '' },
+    },
     stage: { new: 'Not met yet', learning: 'Learning', strong: 'Strong', longTerm: 'Long-term' },
   },
   card: {

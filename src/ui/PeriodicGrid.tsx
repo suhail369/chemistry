@@ -14,13 +14,17 @@ interface Props {
   marks?: string[]
   /** Sits in the empty space at the top of the table, or above it when the table has to pan. */
   tools?: ReactNode
+  /** Sits beside the two long rows' note, or under the tools when the table has to pan. */
+  foot?: ReactNode
 }
 
 /** The 18-column table. On narrow screens it pans sideways, with a small map, and tiles never shrink. */
-export function PeriodicGrid({ tile, label, roving, startAt, marks, tools }: Props) {
+export function PeriodicGrid({ tile, label, roving, startAt, marks, tools, foot }: Props) {
   const scroller = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<{ left: number; width: number } | null>(null)
   const [focused, setFocused] = useState(startAt ?? 'H')
+  const [start, setStart] = useState(startAt)
+  if (start !== startAt) { setStart(startAt); setFocused(startAt ?? 'H') }
 
   useLayoutEffect(() => {
     const el = scroller.current!
@@ -54,6 +58,7 @@ export function PeriodicGrid({ tile, label, roving, startAt, marks, tools }: Pro
   return (
     <div className={`grid-wrap${view ? ' is-panning' : ''}`}>
       {view && tools}
+      {view && foot}
       <div className="grid-scroll" ref={scroller} onKeyDown={onKeyDown}>
         <div className="grid" role="group" aria-label={label}>
           {ELEMENTS.map((e) => (
@@ -62,10 +67,11 @@ export function PeriodicGrid({ tile, label, roving, startAt, marks, tools }: Pro
             </div>
           ))}
           {tools && !view && <div className="grid-gap">{tools}</div>}
-          <div className="grid-link" style={{ gridRow: 6, gridColumn: 3 }} aria-hidden="true">57–71</div>
-          <div className="grid-link" style={{ gridRow: 7, gridColumn: 3 }} aria-hidden="true">89–103</div>
+          <div className="grid-link family-top" style={{ gridRow: 6, gridColumn: 3 }} aria-hidden="true">57–71</div>
+          <div className="grid-link family-bottom" style={{ gridRow: 7, gridColumn: 3 }} aria-hidden="true">89–103</div>
           <div className="grid-join" aria-hidden="true" />
           <p className="grid-note" style={{ gridRow: 8 }}>{child.table.rowLink}</p>
+          {foot && !view && <div className="grid-foot">{foot}</div>}
         </div>
       </div>
       {view && (
@@ -74,7 +80,7 @@ export function PeriodicGrid({ tile, label, roving, startAt, marks, tools }: Pro
           const el = scroller.current!
           el.scrollTo({ left: ((e.clientX - box.left) / box.width) * el.scrollWidth - el.clientWidth / 2, behavior: 'smooth' })
         }}>
-          {ELEMENTS.map((e) => <i key={e.symbol} className={marks?.includes(e.symbol) ? 'is-marked' : undefined} style={{ gridRow: e.row, gridColumn: e.col }} />)}
+          {ELEMENTS.map((e) => <i key={e.symbol} className={`family-${e.family ?? 'unknown'}${marks?.includes(e.symbol) ? ' is-marked' : ''}`} style={{ gridRow: e.row, gridColumn: e.col }} />)}
           <b style={{ left: `${view.left * 100}%`, width: `${view.width * 100}%` }} />
         </div>
       )}
