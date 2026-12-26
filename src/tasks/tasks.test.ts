@@ -4,7 +4,7 @@ import { ELEMENTS, getElement, isElement, PACKS } from '../content'
 import { taskItem } from '../content/task-items'
 import { SOURCES } from '../content/sources'
 import type { PackContent } from '../content/types'
-import { coreOf, nextToLearn } from '../engine/planner'
+import { allOf, coreOf, nextToLearn } from '../engine/planner'
 import { seeded } from '../engine/random'
 import { rebuild } from '../engine/schedule'
 import type { ItemId, ProgressMap, Session } from '../engine/types'
@@ -68,7 +68,6 @@ function checkFair(task: Task, taught: ItemId[]) {
   }
 }
 
-const allOf = (pack: PackContent): ItemId[] => pack.teach.flatMap((t) => [...(t.before ?? []), t.item, ...(t.after ?? [])])
 /** Packs open in order, so everything in the earlier packs has been taught. */
 const before = (pack: PackContent): ItemId[] => PACKS.filter((p) => p.order < pack.order).flatMap(allOf)
 

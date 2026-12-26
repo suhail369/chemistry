@@ -129,8 +129,7 @@ describe('planning a session', () => {
     expect(nextToLearn(PACK, progress, 0)).toEqual(['i3'])
   })
   it('adds nothing new when more than 6 reviews are due', () => {
-    const many = learned(D0, 'i1', 'A', 'i2', 'B', 'x1', 'x2', 'x3')
-    const p = plan([many], addDays(D0, 1))
+    const p = plan([learned(D0, 'i1', 'A', 'i2', 'B', 'C', 'D', 'i3')], addDays(D0, 1))
     expect(p.remember).toHaveLength(6)
     expect(p.learn).toEqual([])
   })
@@ -166,6 +165,42 @@ describe('planning a session', () => {
   })
   it('says there is nothing left when today is done', () => {
     expect(endingFor({ remember: [], learn: [], tryPack: null }, PACK, rebuild([learned(D0, 'A')]), D0)).toBe('none')
+  })
+})
+
+/** Another device may run a newer site, or a parent may not have opened a phase. */
+describe('things this site does not know, or has not opened', () => {
+  const d1 = addDays(D0, 1)
+  const strange = ['in.a', 'in.b', 'in.c', 'in.d', 'in.e', 'in.f', 'in.g']
+  const plan = (sessions: Session[], today: Day, packs = [PACK]) =>
+    planSession({ today, sessions, progress: rebuild(sessions), packs, passed: passedPacks(sessions), newPerDay: 3 })
+
+  it('never asks about them, and they never crowd out a lesson', () => {
+    const log = [learned(D0, 'A', ...strange), answered(D0, ans(D0, 'in.a', false, 'show'))]
+    expect(plan(log, d1)).toEqual({ remember: ['A'], learn: ['i1', 'i2', 'B', 'C', 'D'], tryPack: null })
+    expect(endingFor(plan([learned(D0, ...strange)], d1, []), null, rebuild(log), d1)).toBe('none')
+  })
+  it('keeps their progress, so nothing is lost for the device that knows them', () => {
+    expect(rebuild([learned(D0, 'A', 'in.a'), answered(d1, ans(d1, 'in.a', true))])['in.a'].box).toBe(2)
+  })
+  it('files each thing under its own phase, whichever session it was learned in', () => {
+    const p = rebuild([learned(D0, 'pt.H', 'in.a'), { ...learned(D0, 'pt.He', 'in.b'), phase: 'inside-the-atom' }])
+    expect(['pt.H', 'pt.He', 'in.a', 'in.b'].map((i) => p[i].phase)).toEqual(['periodic-table', 'periodic-table', 'inside-the-atom', 'inside-the-atom'])
+  })
+  it('leaves them out of what a parent reads', () => {
+    const log = [learned(D0, 'A', 'in.a', 'in.b'), session(d1, {
+      learned: [{ item: 'in.c', day: d1, at: clock++ }], challenge: { pack: 'in.pack-1', right: 8, total: 8, passed: true, at: clock++ },
+      answers: [ans(d1, 'in.a', false, 'remember', 'in.b'), ans(d1, 'in.b', false, 'remember', 'in.a'), ans(d1, 'A', false, 'remember', 'in.a'), ans(d1, 'A', false, 'remember', 'in.a')],
+    })]
+    expect(overview({ sessions: log, today: d1, progress: rebuild(log), packs: [PACK], pack: PACK })).toMatchObject({ stages: { learning: 1, strong: 0, longTerm: 0 }, next: { kind: 'fine' } })
+    expect(activity(log, [PACK]).map((s) => [s.learned, s.challenge])).toEqual([[['A'], null], [[], null]])
+  })
+  it('goes on to the next phase once it is opened, with earlier things still coming back', () => {
+    const NEXT: PackOutline = { id: 'in.pack-1', teach: [{ item: 'in.a' }, { item: 'in.b' }] }
+    const all = ['i1', 'A', 'i2', 'B', 'C', 'D', 'E', 'i3']
+    const log = [learned(D0, ...all), answered(d1, ...all.slice(2).map((i) => ans(d1, i, true))), session(d1, { challenge: { pack: 'one', right: 8, total: 8, passed: true, at: clock++ } })]
+    expect(plan(log, d1).learn).toEqual([])
+    expect(plan(log, d1, [PACK, NEXT])).toEqual({ remember: ['i1', 'A'], learn: ['in.a', 'in.b'], tryPack: null })
   })
 })
 

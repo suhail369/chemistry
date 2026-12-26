@@ -21,6 +21,9 @@ export interface PackOutline {
   teach: TeachingStep[]
 }
 
+/** Everything a pack teaches, in order: its items and the big ideas beside them. */
+export const allOf = (pack: PackOutline): ItemId[] => pack.teach.flatMap((t) => [...(t.before ?? []), t.item, ...(t.after ?? [])])
+
 /** The items that count: elements, not ideas. */
 export const coreOf = (pack: PackOutline): ItemId[] => pack.teach.map((t) => t.item)
 
@@ -31,7 +34,7 @@ export interface SessionPlan {
   tryPack: string | null
 }
 
-export const openPack = (packs: PackOutline[], passed: string[]) => packs.find((p) => !passed.includes(p.id)) ?? null
+export const openPack = <P extends PackOutline>(packs: P[], passed: string[]): P | null => packs.find((p) => !passed.includes(p.id)) ?? null
 
 /** Taught that day. Things the child already knew had no lesson, so they are not here. */
 export function learnedOn(sessions: Session[], day: Day): ItemId[] {
@@ -67,7 +70,9 @@ export function planSession(input: {
   newPerDay: number
   tryFirst?: boolean
 }): SessionPlan {
-  const due = dueItems(input.progress, input.today)
+  // Another device can have a newer site, with things this one cannot ask about. They wait, and nothing is lost.
+  const known = new Set(input.packs.flatMap(allOf))
+  const due = dueItems(input.progress, input.today).filter((id) => known.has(id))
   const pack = openPack(input.packs, input.passed)
   const learnedToday = learnedOn(input.sessions, input.today).filter((id) => input.packs.some((p) => coreOf(p).includes(id)))
   const busy = due.length > REVIEWS_PER_SESSION

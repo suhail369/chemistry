@@ -17,11 +17,14 @@ export function stageOf(p: Progress | undefined): Stage {
 
 export const daysSinceSeen = (p: Progress | undefined, today: Day) => (p ? daysBetween(p.lastSeen, today) : null)
 
-function learn(p: Progress | undefined, m: Moment, phase: string): Progress {
+/** The start of an item's name says which phase it belongs to. A session can mix phases, so it cannot say. */
+const PHASE_OF: Record<string, string> = { pt: 'periodic-table', in: 'inside-the-atom' }
+
+function learn(p: Progress | undefined, m: Moment, sessionPhase: string): Progress {
   if (p) return { ...p, lastSeen: m.day }
   const box = m.box ?? 1
   return {
-    schemaVersion: SCHEMA_VERSION, phase, item: m.item, box, longTerm: false,
+    schemaVersion: SCHEMA_VERSION, phase: PHASE_OF[m.item.split('.')[0]] ?? sessionPhase, item: m.item, box, longTerm: false,
     nextReview: addDays(m.day, GAP_DAYS[box]), lastAnswered: null, lastSeen: m.day,
     missedOn: null, timesMissed: 0, answersApplied: 0,
   }

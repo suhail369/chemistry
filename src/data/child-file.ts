@@ -1,6 +1,6 @@
 import { localDay } from '../engine/calendar'
 import { SCHEMA_VERSION, type Answer, type ChallengeResult, type Moment, type Session } from '../engine/types'
-import { readChild, readSession, type Child } from './records'
+import { LATER_PHASES, readChild, readSession, type Child } from './records'
 
 /** One child's data, as a file the parent keeps. */
 export interface ChildFile {
@@ -61,9 +61,9 @@ function child(v: unknown): Child {
   const c = readChild(raw.id as string, raw)
   need(typeof c.name === 'string' && c.name.length >= 1 && c.name.length <= 24, isId(c.colour), isId(c.picture), isBool(c.hidden), isCount(c.createdAt), isMap(c.settings), isMap(c.tricks))
   need(Object.values(c.tricks).every((t) => Array.isArray(t) && t.every(isId)))
-  const { autoRead, newPerDay, sounds, tryFirst } = c.settings
-  need(isBool(autoRead), [1, 2, 3].includes(newPerDay), isBool(sounds), isBool(tryFirst))
-  return { ...c, settings: { autoRead, newPerDay, sounds, tryFirst } }
+  const { autoRead, newPerDay, sounds, tryFirst, phases } = c.settings
+  need(isBool(autoRead), [1, 2, 3].includes(newPerDay), isBool(sounds), isBool(tryFirst), Array.isArray(phases))
+  return { ...c, settings: { autoRead, newPerDay, sounds, tryFirst, phases: LATER_PHASES.filter((p) => phases.includes(p)) } }
 }
 
 /** Checks every part of a chosen file before any of it is saved. Throws when something is not right. */

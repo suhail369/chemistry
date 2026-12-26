@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useFamily } from '../../app/context'
-import { contentOf, nameOf, OUTLINES } from '../../content'
+import { contentOf, nameOf, packsFor } from '../../content'
 import { today } from '../../data/clock'
 import type { Child } from '../../data/records'
 import { openPack } from '../../engine/planner'
@@ -10,16 +10,18 @@ import type { Session } from '../../engine/types'
 import { parent as t } from '../../text/en'
 
 /** Everything the parent pages show about one child, worked out from the sessions. */
-export function useReport({ id, resetAt }: Child) {
+export function useReport({ id, resetAt, settings }: Child) {
   const { store } = useFamily()
   const [sessions, setSessions] = useState<Session[] | null>(null)
   useEffect(() => store.watchSessions({ id, resetAt }, setSessions), [store, id, resetAt])
   const day = today()
+  const opened = settings.phases.join()
   return useMemo(() => {
     if (!sessions) return null
-    const progress = rebuild(sessions), passed = passedPacks(sessions), pack = openPack(OUTLINES, passed)
-    return { sessions, progress, passed, pack, day, overview: overview({ sessions, progress, packs: OUTLINES, pack, today: day }) }
-  }, [sessions, day])
+    const packs = packsFor(opened.split(','))
+    const progress = rebuild(sessions), passed = passedPacks(sessions), pack = openPack(packs, passed)
+    return { sessions, progress, passed, packs, pack, day, overview: overview({ sessions, progress, packs, pack, today: day }) }
+  }, [sessions, day, opened])
 }
 
 /** One plain sentence on what to do next. */

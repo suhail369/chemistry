@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { useFamily } from '../../app/context'
 import { Picture } from '../../art/icons'
-import { PACKS } from '../../content'
 import type { Child } from '../../data/records'
 import { parent as t } from '../../text/en'
 import { blankChild, ChildForm } from '../../ui/ChildForm'
@@ -12,13 +11,12 @@ import { useReport } from './report'
 function ChildSettings({ child }: { child: Child }) {
   const { store } = useFamily()
   const report = useReport(child)
-  const at = PACKS.findIndex((p) => p.id === report?.pack?.id)
   const { autoRead, sounds, newPerDay, tryFirst } = child.settings
   return (
     <article className="plain-card">
       <header><span className={`avatar colour-${child.colour}`}><Picture name={child.picture} /></span><h2>{child.name}</h2>{child.hidden && <span className="tag">{t.hidden}</span>}</header>
       <dl>
-        <div><dt>{t.nowOn}</dt><dd>{!report ? t.loading : at < 0 ? t.allPacks : t.pack(at + 1, PACKS[at].title)}</dd></div>
+        <div><dt>{t.nowOn}</dt><dd>{!report ? t.loading : !report.pack ? t.allPacks : t.pack(report.packs.indexOf(report.pack) + 1, report.pack.title)}</dd></div>
         <div><dt>{t.newPerDay}</dt><dd>{newPerDay}</dd></div>
         <div><dt>{t.startingPoint}</dt><dd>{tryFirst ? t.tryFirst : t.lessonsFirst}</dd></div>
         <div><dt>{t.autoRead}</dt><dd>{autoRead ? t.on : t.off}</dd></div>

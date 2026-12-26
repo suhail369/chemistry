@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
-import { OUTLINES } from '../content'
+import { packsFor } from '../content'
 import { lockDevice, watchAccess, type Access } from '../data/pin'
 import type { Child } from '../data/records'
 import { openStore } from '../data/store'
-import { openPack } from '../engine/planner'
 import { passedPacks, rebuild } from '../engine/schedule'
 import type { Session } from '../engine/types'
 import { EnterPage, HomePage, PlayersPage, SetupPage } from '../pages/EntryPages'
@@ -107,8 +106,7 @@ function Playing({ child }: { child: Child }) {
 
   const player = useMemo<Player | null>(() => {
     if (!sessions) return null
-    const passed = passedPacks(sessions)
-    return { child, sessions, latest: () => latest.current, progress: rebuild(sessions), passed, pack: openPack(OUTLINES, passed) }
+    return { child, sessions, latest: () => latest.current, progress: rebuild(sessions), passed: passedPacks(sessions), packs: packsFor(child.settings.phases) }
   }, [child, sessions])
 
   useEffect(() => {

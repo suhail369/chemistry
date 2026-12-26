@@ -1,4 +1,3 @@
-import type { PackOutline } from '../engine/planner'
 import type { ItemId } from '../engine/types'
 import data from './periodic-table/elements.json'
 import type { ElementContent, IdeaContent, PackContent } from './types'
@@ -40,12 +39,14 @@ export function stateAt(e: Element, celsius: number): State | null {
 
 const elementById = new Map(ELEMENTS.map((e) => [e.id, e]))
 
-/** Adding a pack means adding a file to the packs folder. Nothing here changes. */
+/** Adding a pack means adding a file to a phase's packs folder. Nothing here changes. `order` runs on from one phase to the next. */
 export const PACKS: PackContent[] = Object.values(
-  import.meta.glob<PackContent>('./periodic-table/packs/*.ts', { eager: true, import: 'default' }),
+  import.meta.glob<PackContent>('./*/packs/*.ts', { eager: true, import: 'default' }),
 ).sort((a, b) => a.order - b.order)
 
-export const OUTLINES: PackOutline[] = PACKS
+const FIRST_PHASE = 'periodic-table'
+/** The packs one child can reach: the first phase, and any other that a parent has opened. */
+export const packsFor = (phases: string[], packs = PACKS): PackContent[] => packs.filter((p) => p.phase === FIRST_PHASE || phases.includes(p.phase))
 
 const contentById = new Map<ItemId, ElementContent>(PACKS.flatMap((p) => p.elements.map((e) => [e.id, e] as const)))
 const ideaById = new Map<ItemId, IdeaContent>(PACKS.flatMap((p) => p.ideas.map((i) => [i.id, i] as const)))

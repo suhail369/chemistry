@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { Icon, type IconName } from '../art/icons'
 import { StoryPicture } from '../art/scenes'
 import { useFamily, usePlayer } from '../app/context'
-import { contentOf, getElement, isElement, nameOf, OUTLINES, PACKS } from '../content'
+import { contentOf, getElement, isElement, nameOf } from '../content'
 import { now, today } from '../data/clock'
 import { SessionRecorder } from '../data/recorder'
 import { deviceId } from '../data/store'
@@ -26,6 +26,7 @@ export function SessionPage() {
   const { store } = useFamily()
   const player = usePlayer()
   const childId = player.child.id
+  const { packs } = player
   const go = useNavigate()
 
   const recorder = useRef<SessionRecorder>(null)
@@ -36,9 +37,9 @@ export function SessionPage() {
   const rec = recorder.current
 
   const [plan] = useState(() => planSession({
-    today: today(), progress: player.progress, sessions: player.sessions, packs: OUTLINES, passed: player.passed, ...player.child.settings,
+    today: today(), progress: player.progress, sessions: player.sessions, packs, passed: player.passed, ...player.child.settings,
   }))
-  const [pack] = useState(() => openPack(OUTLINES, player.passed)) // Fixed for this session, even after it is passed.
+  const [pack] = useState(() => openPack(packs, player.passed)) // Fixed for this session, even after it is passed.
   const trying = !!plan.tryPack
   const ending = (): Ending => endingFor(plan, pack, rec.progress(), today())
   const [stage, setStage] = useState<Stage>(() => (plan.remember.length ? 'remember' : plan.learn.length ? 'learn' : ['challenge', 'try'].includes(ending()) ? 'story' : 'nothing'))
@@ -84,7 +85,7 @@ export function SessionPage() {
   }
   function finish(passed = false) {
     rec.finish()
-    if (passed && openPack(OUTLINES, passedPacks(rec.all()))) play('opened')
+    if (passed && openPack(packs, passedPacks(rec.all()))) play('opened')
     else if (passed || touched.some((i) => isElement(i) && !missed.includes(i))) play('earned')
     setStage('end')
   }
@@ -122,7 +123,7 @@ export function SessionPage() {
   const steps: IconName[] = inChallenge ? [...(plan.remember.length ? ['remember' as const] : []), 'challenge']
     : [...(plan.remember.length ? ['remember' as const] : []), ...(plan.learn.length ? ['learn' as const] : []), 'show']
   const at = stage === 'end' ? steps.length : steps.indexOf((stage === 'story' ? 'challenge' : stage) as IconName)
-  const story = PACKS.find((p) => p.id === pack?.id)?.story
+  const story = pack?.story
 
   return (
     <div className="page page-session">
@@ -151,7 +152,7 @@ export function SessionPage() {
             <button type="button" className="go" onClick={() => {
               challenge.current = { done: 0, right: 0 }
               setMissed([]); setTouched([])
-              const all = challengeTasks(PACKS.find((p) => p.id === pack!.id)!, context(trying ? coreOf(pack!) : []))
+              const all = challengeTasks(pack!, context(trying ? coreOf(pack!) : []))
               setTasks(all.map((task) => ({ task, step: trying ? 'try' : 'challenge' })))
               setStage('challenge')
             }}>{child.letsGo}<Icon name="next" /></button>
@@ -178,7 +179,7 @@ export function SessionPage() {
             {(outcome === 'passed' || outcome === 'again') && story && (
               <>
                 <StoryPicture name={story.art} ready={outcome === 'passed' ? 8 : 5} />
-                <Say as="h1" lines={outcome === 'again' ? story.again : [story.passed, openPack(OUTLINES, passedPacks(rec.all())) ? child.end.newPack : child.end.met(Object.keys(rec.progress()).filter(isElement).length)]} />
+                <Say as="h1" lines={outcome === 'again' ? story.again : [story.passed, openPack(packs, passedPacks(rec.all())) ? child.end.newPack : child.end.met(Object.keys(rec.progress()).filter(isElement).length)]} />
               </>
             )}
             {longTerm.map((id) => <Say key={id} lines={[child.end.longTime(nameOf(id))]} auto={false} />)}
