@@ -88,6 +88,7 @@ export const child = {
     nothingLeft: 'All done for today.',
     seeYou: 'See you tomorrow!',
     newPack: 'A new pack is ready.',
+    met: (n: number) => `You have met ${n} elements!`,
     longTime: (name: string) => `You remembered ${name} for a long time!`,
   },
 

@@ -61,6 +61,8 @@ export interface SortContent {
   prompt: string
   trays: [yes: string, no: string]
   members: ItemId[]
+  /** Items that fit neither tray, so they are never asked about. */
+  neither?: ItemId[]
   /** {item} becomes the element's name. */
   isYes: string
   isNo: string

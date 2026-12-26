@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
-/** "[He]" is said as the letters H, E, never as the word "he". */
-export const toSpoken = (text: string) => text.replace(/\[([A-Za-z]+)\]/g, (_, symbol: string) => [...symbol.toUpperCase()].join(', '))
+/** "[He]" is said as the letters H, E, never as the word "he". The metal lead sounds like "led", never like "leed". */
+export const toSpoken = (text: string) => text.replace(/\[([A-Za-z]+)\]/g, (_, symbol: string) => [...symbol.toUpperCase()].join(', ')).replace(/\blead\b/g, 'led').replace(/\bLead\b/g, 'Led')
 export const toPlain = (text: string) => text.replace(/\[([A-Za-z]+)\]/g, '$1')
 
 const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined

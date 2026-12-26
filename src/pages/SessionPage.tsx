@@ -157,7 +157,7 @@ export function SessionPage() {
             {outcome !== 'none' && story && (
               <>
                 <StoryPicture name={story.art} ready={outcome === 'passed' ? 8 : 5} />
-                <Say as="h1" lines={outcome === 'again' ? story.again : [story.passed, ...(openPack(OUTLINES, passedPacks(rec.all())) ? [child.end.newPack] : [])]} />
+                <Say as="h1" lines={outcome === 'again' ? story.again : [story.passed, openPack(OUTLINES, passedPacks(rec.all())) ? child.end.newPack : child.end.met(Object.keys(rec.progress()).filter(isElement).length)]} />
               </>
             )}
             {longTerm.map((id) => <Say key={id} lines={[child.end.longTime(nameOf(id))]} auto={false} />)}

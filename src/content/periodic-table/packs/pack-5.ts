@@ -21,7 +21,7 @@ const pack: PackContent = {
       symbol: 'Cu',
       pictures: [
         // The coat on a wire is plastic, which holds more elements.
-        { art: 'wire', label: 'An electric wire', fits: [...METALS, 'pt.C', 'pt.H', 'pt.O', 'pt.Cl', 'pt.F'] },
+        { art: 'wire', label: 'An electric wire', fits: [...METALS, 'pt.Si', 'pt.C', 'pt.H', 'pt.O', 'pt.Cl', 'pt.F'] },
         { art: 'green-roof', label: 'An old green roof', fits: [Cu, 'pt.O', 'pt.C', 'pt.H', 'pt.S', 'pt.Cl'] },
       ],
       front: fact('Many electric wires are made of copper.', 'rsc-cu'),
@@ -91,7 +91,7 @@ const pack: PackContent = {
       id: Sn,
       symbol: 'Sn',
       pictures: [
-        { art: 'food-can', label: 'A steel food can', fits: [...METALS, 'pt.H', 'pt.C', 'pt.N', 'pt.O', 'pt.P', 'pt.S', 'pt.Cl', 'pt.I', 'pt.F'] },
+        { art: 'food-can', label: 'A steel food can', fits: [...METALS, 'pt.Si', 'pt.H', 'pt.C', 'pt.N', 'pt.O', 'pt.P', 'pt.S', 'pt.Cl', 'pt.I', 'pt.F'] },
         // Many kinds of bronze have a little of another element too.
         { art: 'bell', label: 'A bronze bell', fits: [Sn, Cu, 'pt.Al', 'pt.Ni', 'pt.Zn', 'pt.Pb', 'pt.P', 'pt.Si', 'pt.Fe', Ag] },
       ],
@@ -211,7 +211,8 @@ const pack: PackContent = {
       prompt: ['This old mirror has lost its shine.', 'Pick the right element.'],
       right: line('Now the flower can see itself!'),
       wrong: fact('Silver is used to make mirrors.', 'rsc-ag'),
-      fits: METALS,
+      // The glass in a mirror has silicon in it.
+      fits: [...METALS, 'pt.Si'],
     },
     {
       id: 'can',

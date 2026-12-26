@@ -314,3 +314,16 @@
 @keyframes rain { from { transform: translate(6px, -18px); opacity: 0; } 40% { opacity: 1; } to { transform: translate(-22px, 66px); opacity: 0; } }
 .chest-open { opacity: 0; transition: opacity .25s; } .is-on .chest-open { opacity: 1; } .chest-lid { transition: opacity .25s; } .is-on .chest-lid { opacity: 0; }
 .crown-metal { fill: #8d8a80; transition: fill .7s; } .is-on .crown-metal { fill: #ffc531; }
+.phone-glass { fill: #17261f; transition: fill .5s .5s; } .is-on .phone-glass { fill: #2f74c9; } .phone-live { opacity: 0; transition: opacity .4s .6s; } .is-on .phone-live { opacity: 1; } .phone-flat { transition: opacity .3s .4s; } .is-on .phone-flat { opacity: 0; }
+.phone-cell { transform: translateX(-140px); opacity: 0; transition: transform .7s var(--ease), opacity .2s; } .is-on .phone-cell { transform: none; opacity: 1; }
+.is-on .light-bob { animation: float-bob 1.6s ease-in-out 2; }
+@keyframes float-bob { 50% { transform: translateY(6px); } }
+.screen { fill: #17261f; transition: fill .5s; } .is-on .screen { fill: #2f74c9; } .screen-live { opacity: 0; transition: opacity .5s .2s; } .is-on .screen-live { opacity: 1; }
+.blue-light { opacity: 0; transition: opacity .7s; } .is-on .blue-light { opacity: .45; }
+.is-on .cobalt-jump { animation: magnet-pull .9s var(--ease); }
+@keyframes magnet-pull { 0%, 25% { transform: translateY(28px); } to { transform: none; } }
+.bucket-metal { fill: #8b98a5; transition: fill .6s; } .is-on .bucket-metal { fill: #b9ccdc; }
+.battery-side { transition: opacity .6s; } .is-on .battery-side { opacity: 0; } .battery-name { opacity: 0; transition: opacity .4s .5s; } .is-on .battery-name { opacity: 1; }
+.is-on .drip { animation: drip .9s ease-in 3; }
+@keyframes drip { from { transform: translateY(-8px); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(26px); opacity: 0; } }
+.blue-pane { fill: #dcebee; transition: fill .8s; } .is-on .blue-pane { fill: #2444c4; } .blue-star { fill: #f2f8f9; transition: fill .8s; } .is-on .blue-star { fill: #8ea6ff; }

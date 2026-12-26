@@ -232,7 +232,7 @@ describe('content', () => {
 })
 
 describe('simple words', () => {
-  const PARENT_ONLY = new Set(['parentTip', 'askAloud', 'source', 'id', 'art', 'item', 'type', 'phase', 'needs', 'members', 'fits', 'decoys', 'symbol'])
+  const PARENT_ONLY = new Set(['parentTip', 'askAloud', 'source', 'id', 'art', 'item', 'type', 'phase', 'needs', 'members', 'neither', 'fits', 'decoys', 'symbol'])
   const strings = (v: unknown, key = ''): string[] => {
     if (PARENT_ONLY.has(key)) return []
     if (typeof v === 'string') return [v]
@@ -256,5 +256,14 @@ describe('simple words', () => {
   })
   it('uses names from the element data only', () => {
     expect(ELEMENTS.find((e) => e.symbol === 'Al')!.name).toBe('Aluminium')
+  })
+})
+
+describe('the metals sort', () => {
+  it('never asks about silicon, which is almost a metal', () => {
+    const sort = PACKS.flatMap((p) => p.sorts).find((s) => s.id === 'metals')!
+    const between = PACKS.flatMap(allOf).filter(isElement).filter((id) => getElement(id).kind === 'between')
+    expect(between).toEqual(['pt.Si'])
+    expect(sort.neither).toEqual(between)
   })
 })

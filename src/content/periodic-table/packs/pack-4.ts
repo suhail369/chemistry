@@ -6,7 +6,7 @@ const line = (text: string): Line => ({ text })
 const Al = 'pt.Al', Fe = 'pt.Fe', Ti = 'pt.Ti', Cr = 'pt.Cr', Ni = 'pt.Ni'
 
 /** Metals a child could fairly name for something silvery and made of metal. */
-const SILVERY = [Al, Fe, Ti, Cr, Ni, 'pt.Mg', 'pt.Cu', 'pt.Ag', 'pt.Sn', 'pt.Pt', 'pt.Au', 'pt.Zn', 'pt.Co', 'pt.Pb']
+const SILVERY = [Al, Fe, Ti, Cr, Ni, 'pt.Mg', 'pt.Cu', 'pt.Ag', 'pt.Sn', 'pt.Pt', 'pt.Au', 'pt.Zn', 'pt.Co', 'pt.Pb', 'pt.Li']
 
 const pack: PackContent = {
   id: 'pt.pack-4',
@@ -22,7 +22,7 @@ const pack: PackContent = {
       pictures: [
         { art: 'foil', label: 'Kitchen foil', fits: [Al, 'pt.Sn'] },
         // Some cans are steel, and the drink inside holds many elements of its own.
-        { art: 'can', label: 'Drink can', fits: [...SILVERY, 'pt.H', 'pt.C', 'pt.O', 'pt.P', 'pt.Na', 'pt.K', 'pt.Ca', 'pt.Cl'] },
+        { art: 'can', label: 'Drink can', fits: [...SILVERY, 'pt.Si', 'pt.H', 'pt.C', 'pt.O', 'pt.P', 'pt.Na', 'pt.K', 'pt.Ca', 'pt.Cl'] },
       ],
       front: fact('Aluminium makes kitchen foil and drink cans.', 'rsc-al'),
       clue: [line('[Al] for all wrapped up.'), fact('Aluminium foil wraps food.', 'wiki-foil')],
@@ -56,7 +56,7 @@ const pack: PackContent = {
       id: Fe,
       symbol: 'Fe',
       pictures: [
-        { art: 'bridge', label: 'A steel bridge', fits: [...SILVERY, 'pt.C', 'pt.O'] },
+        { art: 'bridge', label: 'A steel bridge', fits: [...SILVERY, 'pt.C', 'pt.O', 'pt.Si'] },
         { art: 'rust', label: 'A rusty nail', fits: [Fe, 'pt.O', 'pt.H', 'pt.C', 'pt.Zn'] },
       ],
       front: fact('Iron makes strong steel. It can go rusty.', 'rsc-fe'),
@@ -164,7 +164,7 @@ const pack: PackContent = {
       symbol: 'Ni',
       pictures: [
         { art: 'coins', label: 'Silvery coins', fits: SILVERY },
-        { art: 'steel-pot', label: 'A stainless steel pot', fits: [...SILVERY, 'pt.C'] },
+        { art: 'steel-pot', label: 'A stainless steel pot', fits: [...SILVERY, 'pt.C', 'pt.Si'] },
       ],
       front: fact('Nickel is in many silvery coins.', 'wiki-cupronickel'),
       clue: [line('[Ni] for nice new coins.'), fact('Many coins have nickel in them.', 'rsc-ni')],
@@ -207,7 +207,7 @@ const pack: PackContent = {
       prompt: ['This sandwich needs some kitchen foil.', 'Which metal is foil made of?'],
       right: line('Lunch is all wrapped up!'),
       wrong: fact('Kitchen foil is made of aluminium.', 'rsc-al'),
-      fits: [Al, 'pt.Sn', 'pt.Au', 'pt.Ag', 'pt.Cu'],
+      fits: [Al, 'pt.Sn', 'pt.Au', 'pt.Ag', 'pt.Cu', 'pt.Pb'],
     },
     {
       id: 'bridge',

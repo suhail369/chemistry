@@ -6,11 +6,12 @@ import pack2 from '../../src/content/periodic-table/packs/pack-2'
 import pack3 from '../../src/content/periodic-table/packs/pack-3'
 import pack4 from '../../src/content/periodic-table/packs/pack-4'
 import pack5 from '../../src/content/periodic-table/packs/pack-5'
+import pack6 from '../../src/content/periodic-table/packs/pack-6'
 import { seed } from '../../scripts/seed-emulator.mjs'
 
 const { pin } = JSON.parse(readFileSync('scripts/local-family.json', 'utf8')) as { pin: string }
 const ELEMENTS = JSON.parse(readFileSync('src/content/periodic-table/elements.json', 'utf8')) as { number: number; symbol: string; name: string; row: number; col: number }[]
-const PACKS = [pack1, pack2, pack3, pack4, pack5]
+const PACKS = [pack1, pack2, pack3, pack4, pack5, pack6]
 const LESSONS = PACKS.flatMap((p) => p.elements)
 const ROOT = 'http://127.0.0.1:8181'
 const DB = 'projects/demo-element-tray/databases/(default)/documents'
@@ -131,6 +132,22 @@ export const startPlatinum = async (family: Family, child: string) => {
 export const finishPack5 = async (family: Family, child: string) => {
   await startPack5(family, child)
   await rememberPack(family, child, pack5, 12, false)
+}
+
+/** Next up: the first lesson of Pack 6. */
+export const startPack6 = async (family: Family, child: string) => {
+  await startPack5(family, child)
+  await rememberPack(family, child, pack5, 12, true)
+}
+/** Next up: zinc, then lead. */
+export const startZinc = async (family: Family, child: string) => {
+  await startPack6(family, child)
+  await rememberPack(family, child, pack6, 12, false, 3)
+}
+/** Next up: the Pack 6 challenge, the last one. */
+export const finishPack6 = async (family: Family, child: string) => {
+  await startPack6(family, child)
+  await rememberPack(family, child, pack6, 12, false)
 }
 
 export async function saved(family: Family, child: string, kind: 'sessions' | 'progress'): Promise<any[]> {
