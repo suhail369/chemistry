@@ -13,6 +13,8 @@ test-results/
 *service-account*.json
 *-firebase-adminsdk-*.json
 private/
+# A downloaded copy of a child's data
+element-tray-*.json
 
 # Firebase and local files
 .firebase/

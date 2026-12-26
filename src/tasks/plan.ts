@@ -16,9 +16,10 @@ import { make as spell } from './spell/make'
 import { generalTypes, taskType } from './registry'
 import type { MakeContext, Task } from './types'
 
-export function contextFor(progress: ProgressMap, today: Day, random: Random): MakeContext {
+/** `extra` is for a pack tried before its lessons: its elements can be asked about too. */
+export function contextFor(progress: ProgressMap, today: Day, random: Random, extra: ItemId[] = []): MakeContext {
   return {
-    taught: Object.keys(progress).filter((id) => contentOf(id)).map(taskItem),
+    taught: [...new Set([...Object.keys(progress), ...extra])].filter((id) => contentOf(id)).map(taskItem),
     waiting: (id) => !!progress[id] && isWaiting(progress[id], today),
     random,
   }

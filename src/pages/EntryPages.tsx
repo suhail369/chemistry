@@ -30,7 +30,7 @@ export function SetupPage() {
           <h2>{parent.addChild}</h2>
           <ChildForm key={draft.id} start={draft} onSave={async (c) => {
             await Promise.race([store.createFamily(), new Promise((r) => setTimeout(r, 1500))])
-            store.saveChild(c)
+            store.addChild(c)
             setDraft(blankChild([...children, c]))
             setAdding(false)
           }} onCancel={children.length ? () => setAdding(false) : undefined} />
@@ -52,7 +52,7 @@ export function PlayersPage({ onPick }: { onPick: (id: string) => void }) {
   const shown = children.filter((c) => !c.hidden)
   return (
     <main className="players">
-      <h1>{child.whosPlaying}</h1>
+      <h1>{shown.length ? child.whosPlaying : child.nobody}</h1>
       <div className={`player-tiles count-${Math.min(shown.length, 6)}`}>
         {shown.map((c, i) => (
           <button key={c.id} type="button" className={`player colour-${c.colour}`} style={{ animationDelay: `${i * 60}ms` }} onClick={() => { onPick(c.id); go('/home') }}>
@@ -69,7 +69,7 @@ export function PlayersPage({ onPick }: { onPick: (id: string) => void }) {
 /** Shows what comes next, so the picture is new each day. */
 export function HomePage() {
   const { child: me, progress, passed, sessions } = usePlayer()
-  const plan = planSession({ today: today(), progress, sessions, packs: OUTLINES, passed, newPerDay: me.settings.newPerDay })
+  const plan = planSession({ today: today(), progress, sessions, packs: OUTLINES, passed, ...me.settings })
   const upNext = plan.learn.find(contentOf) ?? plan.remember.find(contentOf)
   const story = (PACKS.find((p) => !passed.includes(p.id)) ?? PACKS.at(-1)!).story
   return (

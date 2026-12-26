@@ -107,14 +107,13 @@ describe('show what you know', () => {
 
 describe('remember', () => {
   it('asks a fair question for every item in every box, however few are taught', () => {
-    for (const { met } of pathways) for (const id of met) for (const box of [1, 2, 3, 4, 5] as const) for (let seed = 1; seed <= 12; seed++) {
-      const progress = teach(...met)
-      progress[id] = { ...progress[id], box }
+    for (const { met } of pathways) { const known = teach(...met); for (const id of met) for (const box of [1, 2, 3, 4, 5] as const) for (let seed = 1; seed <= 12; seed++) {
+      const progress = { ...known, [id]: { ...known[id], box } }
       const ctx = contextFor(progress, DAY, seeded(seed * 104729))
       checkFair(reviewTask(id, progress, ctx), met)
       const extra = followUp(id, box, ctx)
       if (extra) { expect(box).toBe(4); checkFair(extra, met) }
-    }
+    } }
   })
   it('gives 3 options in box 1 and 4 in box 2 once enough is taught', () => {
     const all = teach(...coreOf(PACKS[0]))
@@ -171,6 +170,15 @@ describe('Pack Challenge', () => {
       expect(new Set(tasks.map((t) => t.type)).size).toBeGreaterThanOrEqual(5)
       for (const id of coreOf(pack)) expect(tasks.map((t) => t.item)).toContain(id)
       for (const t of tasks) checkFair(t, taught)
+    }
+  })
+  it('is just as fair before any lesson, for a child finding their starting point', () => {
+    for (const pack of PACKS) for (let seed = 1; seed <= 30; seed++) {
+      const known = PACKS.filter((p) => p.order < pack.order).flatMap(coreOf)
+      const tasks = challengeTasks(pack, contextFor(teach(...known), DAY, seeded(seed), coreOf(pack)))
+      expect(tasks).toHaveLength(8)
+      for (const id of coreOf(pack)) expect(tasks.map((t) => t.item)).toContain(id)
+      for (const t of tasks) checkFair(t, [...known, ...coreOf(pack)])
     }
   })
   it('still has 8 tasks when every element is waiting out a long gap', () => {

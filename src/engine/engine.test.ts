@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, daysBetween, localDay, type Day } from './calendar'
-import { challengeReady, endingFor, nextToLearn, planSession, type PackOutline } from './planner'
-import { overview } from './report'
+import { challengeReady, endingFor, learnedOn, nextToLearn, planSession, type PackOutline } from './planner'
+import { activity, needsHelp, overview, sticking } from './report'
 import { dueItems, isWaiting, passedPacks, rebuild, stageOf } from './schedule'
 import type { Answer, Session, Step } from './types'
 
@@ -117,7 +117,7 @@ describe('planning a session', () => {
     planSession({ today, sessions, progress: rebuild(sessions), packs: [PACK], passed: passedPacks(sessions), newPerDay })
 
   it('skips Remember on day 1 and brings the big ideas along', () => {
-    expect(plan([], D0)).toEqual({ remember: [], learn: ['i1', 'A', 'i2', 'B', 'C'] })
+    expect(plan([], D0)).toEqual({ remember: [], learn: ['i1', 'A', 'i2', 'B', 'C'], tryPack: null })
     expect(plan([], D0, 1).learn).toEqual(['i1', 'A', 'i2'])
   })
   it('limits new elements by day, not by session', () => {
@@ -153,7 +153,7 @@ describe('planning a session', () => {
     expect(challengeReady(PACK, rebuild(log), d1)).toBe(false)
     log.push(answered(d1, ans(d1, 'E', true)))
     expect(challengeReady(PACK, rebuild(log), d1)).toBe(true)
-    expect(endingFor({ remember: ['E'], learn: [] }, PACK, rebuild(log), d1)).toBe('challenge')
+    expect(endingFor({ remember: ['E'], learn: [], tryPack: null }, PACK, rebuild(log), d1)).toBe('challenge')
   })
   it('waits a day before another try after a missed challenge', () => {
     const d1 = addDays(D0, 1)
@@ -165,7 +165,7 @@ describe('planning a session', () => {
     expect(challengeReady(PACK, rebuild(log), d2)).toBe(true)
   })
   it('says there is nothing left when today is done', () => {
-    expect(endingFor({ remember: [], learn: [] }, PACK, rebuild([learned(D0, 'A')]), D0)).toBe('none')
+    expect(endingFor({ remember: [], learn: [], tryPack: null }, PACK, rebuild([learned(D0, 'A')]), D0)).toBe('none')
   })
 })
 
@@ -191,5 +191,68 @@ describe('parent overview', () => {
   it('gently mentions a gap of five days', () => {
     expect(see([learned(D0, 'A')], addDays(D0, 5)).next).toEqual({ kind: 'away', days: 5 })
     expect(see([], D0).next).toEqual({ kind: 'start' })
+  })
+})
+
+describe('trying a pack before its lessons', () => {
+  const TWO: PackOutline = { id: 'two', teach: [{ item: 'F', before: ['i4'] }, { item: 'G' }] }
+  const knew = (day: Day, pack: string, passed: boolean, ...items: string[]) =>
+    session(day, { learned: items.map((item) => ({ item, day, at: clock++, box: 2 as const })), challenge: { pack, right: items.length, total: 8, passed, at: clock++ } })
+  const plan = (sessions: Session[], today: Day, tryFirst = true) =>
+    planSession({ today, sessions, progress: rebuild(sessions), packs: [PACK, TWO], passed: passedPacks(sessions), newPerDay: 3, tryFirst })
+
+  it('offers the challenge first, then the next pack, and only for a pack nobody has started', () => {
+    expect(plan([], D0)).toEqual({ remember: [], learn: [], tryPack: 'one' })
+    expect(plan([knew(D0, 'one', true, 'A', 'B', 'C', 'D', 'E')], D0).tryPack).toBe('two')
+    expect(plan([learned(D0, 'i1', 'A')], D0)).toEqual({ remember: [], learn: ['i2', 'B', 'C'], tryPack: null })
+    expect(endingFor(plan([], D0), PACK, {}, D0)).toBe('try')
+  })
+  it('starts what they knew in box 2, and uses none of the daily limit', () => {
+    const log = [knew(D0, 'one', false, 'A', 'B', 'C')]
+    expect([rebuild(log).A.box, rebuild(log).A.nextReview]).toEqual([2, addDays(D0, 3)])
+    expect(learnedOn(log, D0)).toEqual([])
+    expect(plan(log, D0, false).learn).toEqual(['i1', 'i2', 'D', 'E', 'i3'])
+  })
+  it('never moves a box for something already learned', () => {
+    const p = rebuild([learned(D0, 'A'), answered(addDays(D0, 1), ans(addDays(D0, 1), 'A', true)), answered(addDays(D0, 2), ans(addDays(D0, 2), 'A', false, 'try'))]).A
+    expect([p.box, p.timesMissed]).toEqual([2, 1])
+  })
+  it('teaches the big ideas of a pack that was passed without lessons', () => {
+    const log = [knew(D0, 'one', true, 'A', 'B', 'C', 'D', 'E')]
+    expect(plan(log, D0, false).learn).toEqual(['i1', 'i2', 'i3'])
+    log.push(learned(D0, 'i1', 'i2', 'i3'))
+    expect(plan(log, D0, false).learn).toEqual(['i4', 'F', 'G'])
+  })
+})
+
+describe('one child on the parent pages', () => {
+  const late = (item: string, right: boolean, gap: number | null, step: Step = 'remember'): Answer => ({ ...ans(D0, item, right, step), daysSinceSeen: gap })
+
+  it('measures remembering only on first answers after 16 days or more', () => {
+    const log = [answered(D0, late('A', true, 16), late('B', false, 40), late('A', true, 15), late('A', true, null), late('A', false, 20, 'practice'), late('i1', true, 20), late('C', true, 20, 'show'))]
+    expect(sticking(log, [PACK])).toEqual({ right: 2, total: 3, enough: false, share: 2 / 3 })
+    const many = [answered(D0, ...Array.from({ length: 20 }, (_, i) => late('A', i < 16, 16)))]
+    expect(sticking(many, [PACK])).toEqual({ right: 16, total: 20, enough: true, share: 0.8 })
+    expect(sticking([], [PACK])).toMatchObject({ total: 0, share: 0 })
+  })
+  it('lists elements missed three times, the most missed first, until they are strong again', () => {
+    const log = [learned(D0, 'A', 'B', 'C')]
+    for (let i = 1; i <= 4; i++) { const d = addDays(D0, i); log.push(answered(d, ans(d, 'A', i > 3), ans(d, 'B', false), ans(d, 'C', i > 2))) }
+    expect(needsHelp([PACK], rebuild(log))).toEqual([{ item: 'B', times: 4 }, { item: 'A', times: 3 }])
+    for (const gap of [7, 14, 30]) { const d = addDays(D0, 4 + gap); log.push(answered(d, ans(d, 'A', true))) }
+    expect(rebuild(log).A.box).toBeGreaterThanOrEqual(4)
+    expect(needsHelp([PACK], rebuild(log)).map((h) => h.item)).toEqual(['B'])
+  })
+  it('counts tasks, not elements, and leaves second tries out', () => {
+    const at = 1_000_000
+    const a = (item: string, right: boolean, task: string, ms: number, step: Step = 'show') => ({ ...ans(D0, item, right, step), task, at: at + ms })
+    const s = session(D0, {
+      start: 5, activeSeconds: 95, completed: false, learned: [{ item: 'i1', day: D0, at: 1 }, { item: 'A', day: D0, at: 2 }, { item: 'B', day: D0, at: 3, box: 2 }],
+      answers: [a('A', true, 'sort', 0), a('B', false, 'sort', 1), a('C', true, 'sort', 2), a('A', true, 'choose', 4000), a('B', true, 'choose', 9000), a('B', true, 'sort', 12000, 'practice')],
+    })
+    expect(activity([s, session(D0, { kind: 'explore', start: 9 }), session(D0, { start: 7 })], [PACK])).toMatchObject([
+      { total: 0, minutes: 0, completed: true },
+      { learned: ['A'], knew: ['B'], right: 2, total: 3, minutes: 2, completed: false, tried: false },
+    ])
   })
 })

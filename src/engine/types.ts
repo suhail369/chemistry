@@ -5,8 +5,8 @@ export const SCHEMA_VERSION = 1
 /** For example "pt.He" or "pt.idea.family". */
 export type ItemId = string
 
-/** remember and challenge move boxes. show and practice never do. */
-export type Step = 'remember' | 'show' | 'challenge' | 'practice'
+/** remember and challenge move boxes. show and practice never do. try is a Pack Challenge taken before its lessons. */
+export type Step = 'remember' | 'show' | 'challenge' | 'practice' | 'try'
 
 export interface Answer {
   item: ItemId
@@ -26,6 +26,8 @@ export interface Moment {
   item: ItemId
   day: Day
   at: number
+  /** Set when the child already knew it, so there was no lesson and it starts in this box. */
+  box?: 2
 }
 
 export interface ChallengeResult {

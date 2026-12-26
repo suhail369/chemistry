@@ -40,6 +40,10 @@ export function ChildForm({ start, onSave, onCancel }: { start: Child; onSave: (
       <fieldset><legend>{parent.newPerDay}</legend>
         <div className="choices">{([1, 2, 3] as const).map((n) => <button key={n} type="button" className="pick-number" aria-pressed={c.settings.newPerDay === n} onClick={() => setC({ ...c, settings: { ...c.settings, newPerDay: n } })}>{n}</button>)}</div>
       </fieldset>
+      <fieldset><legend>{parent.startingPoint}</legend>
+        <div className="choices">{([false, true] as const).map((x) => <button key={String(x)} type="button" className="pick-words" aria-pressed={c.settings.tryFirst === x} onClick={() => setC({ ...c, settings: { ...c.settings, tryFirst: x } })}>{x ? parent.tryFirst : parent.lessonsFirst}</button>)}</div>
+        <p className="help">{c.settings.tryFirst ? parent.tryFirstHelp : parent.lessonsFirstHelp}</p>
+      </fieldset>
       <label className="check"><input type="checkbox" checked={c.settings.autoRead} onChange={(e) => setC({ ...c, settings: { ...c.settings, autoRead: e.target.checked } })} />{parent.autoRead}</label>
       <label className="check"><input type="checkbox" checked={c.settings.sounds} onChange={(e) => setC({ ...c, settings: { ...c.settings, sounds: e.target.checked } })} />{parent.sounds}</label>
 
