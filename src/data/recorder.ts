@@ -65,6 +65,14 @@ export class SessionRecorder {
     }))
     this.write({ answers: [...this.session.answers, ...answers] }, results.map((r) => r.item))
   }
+  /** A pack tried before its lessons. What the child knew skips the lesson and starts in box 2. */
+  tried(known: ItemId[], result: Omit<ChallengeResult, 'at'>) {
+    const { day, at } = this.moment('')
+    this.write({
+      learned: [...this.session.learned, ...known.map((item, i) => ({ item, day, at: at + i, box: 2 as const }))],
+      challenge: { ...result, at: at + known.length },
+    }, known)
+  }
   challenge(result: Omit<ChallengeResult, 'at'>) {
     this.write({ challenge: { ...result, at: this.moment('').at } }, [])
   }

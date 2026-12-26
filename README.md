@@ -10,8 +10,8 @@ Phase 1 covers the periodic table. A child who finishes it should still know 30 
 |---|---|---|
 | 1. Plan | Page map, data structure, wireframes, helium's exact words | Approved |
 | 2. Pack 1 | Hydrogen, helium, nitrogen, oxygen and neon, working from start to finish | Built and live |
-| 3. All 30 starters | Packs 2 to 6, three table views, hot and cold slider | Packs 2 to 6 live. **The views and the slider are built, waiting for approval** |
-| 4. Finish | Full parent section, sounds, full offline and accessibility checks | Sounds built early, and live. The rest is not started |
+| 3. All 30 starters | Packs 2 to 6, three table views, hot and cold slider | Built and live |
+| 4. Finish | Full parent section, sounds, full offline and accessibility checks | Sounds are live. **The rest is built, waiting for approval** |
 
 The design is in [docs/checkpoint-1-plan.md](docs/checkpoint-1-plan.md).
 
@@ -36,7 +36,8 @@ This uses a pretend database. It needs no Firebase account and never touches rea
 3. Open `http://localhost:5180`. The test PIN is in [scripts/local-family.json](scripts/local-family.json). It works only here.
 4. Add two children. Any names will do. Practice progress stays on this computer, in a folder called `emulator-data` that is never uploaded. Delete that folder to start again.
 5. To see what comes back on later days, open **Parent**, enter the test PIN, and press **Next day** in the yellow box. That box exists only in this test version.
-6. To stop, press `Control` and `C` together in the Terminal.
+6. Deleting, resetting and changing the PIN are safe to try here. Each start sets the PIN back to the test PIN.
+7. To stop, press `Control` and `C` together in the Terminal.
 
 This address works only on the computer that runs it. To use iPads, put the site online first.
 
@@ -125,9 +126,29 @@ The Terminal shows the web address when it finishes. Run the last command again 
 
 1. Open the web address and enter the PIN. A device asks for it once.
 2. On an iPad, tap **Share**, then **Add to Home Screen**. Open the site from that icon from then on. It works without internet, and the iPad is less likely to clear its saved data.
-3. In **Parent**, tap each name under **Check the voice**, and listen for any that sound wrong.
+3. In **Parent**, open **Data**. Tap each name under **Check the voice**, and listen for any that sound wrong.
 
-## If you forget or change the PIN
+## The parent section
+
+It asks for the PIN every time, and locks after 5 minutes without a touch.
+
+| Page | What it is for |
+|---|---|
+| Overview | One card per child, with one sentence on what to do next |
+| A child's page | Whether it is sticking, progress, what needs help, questions to ask out loud, and every session |
+| Children | Add, edit, hide or delete a child. Set sounds, reading aloud, new elements a day, and the starting point |
+| Data | Download, restore or reset one child. Change the PIN, lock the device, check the voice |
+
+- **Is it sticking?** counts only first answers about elements not seen for 16 days or more. It shows a number after 20 of them, so expect to wait some weeks.
+- **Starting point.** "Try each pack first" is for a child who already knows some elements. What they get right skips the lesson. All five right opens the next pack. At the first pack with a miss, lessons start.
+- **Deleting, resetting, restoring and changing the PIN** need the internet and the PIN again. The security rules check this too, so the site alone cannot skip it.
+- **A copy** is a file with one child's name and progress. Keep it private, and never add it to this repository.
+
+## If you change the PIN
+
+Open **Parent**, **Data**, then **Change the PIN**. Every device asks for the new PIN within about an hour.
+
+## If you forget the PIN
 
 No progress is lost.
 
@@ -157,7 +178,7 @@ Every device asks for the new PIN within about an hour.
 | `src/engine` | Dates, review schedule, session planning, reports |
 | `src/content` | Elements, packs, lessons, facts and sources, as data |
 | `src/tasks` | One folder per task type. New folders are found automatically |
-| `src/data` | Firebase, saving, PIN |
+| `src/data` | Firebase, saving, PIN, deleting, copies |
 | `src/text` | All interface wording |
 | `src/pages`, `src/ui`, `src/art` | Screens, shared parts, illustrations |
 
@@ -165,9 +186,9 @@ To add a pack, add one file to `src/content/periodic-table/packs`, and its drawi
 
 | Command | What it checks |
 |---|---|
-| `npm test` | Content, schedule, session planning, saving |
+| `npm test` | Content, schedule, session planning, saving, reports, copies |
 | `npm run test:rules` | Security rules, in a pretend database |
-| `npm run test:e2e` | Whole sessions in a browser, two devices, offline, accessibility, screen sizes |
+| `npm run test:e2e` | Whole sessions and the parent section in a browser, two devices, offline, accessibility, screen sizes |
 
 Stop `npm start` before running the last two, because they use the same pretend database.
 
@@ -175,7 +196,7 @@ Stop `npm start` before running the last two, because they use the same pretend 
 
 This repository is public. Never add any of these to it:
 
-- a child's name, photo or progress
+- a child's name, photo or progress, or a downloaded copy of a child's data
 - the family PIN, or anyone's email address
 - a Firebase service account key, or any `.env` file except `.env.example`
 

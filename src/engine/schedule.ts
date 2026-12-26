@@ -19,9 +19,10 @@ export const daysSinceSeen = (p: Progress | undefined, today: Day) => (p ? daysB
 
 function learn(p: Progress | undefined, m: Moment, phase: string): Progress {
   if (p) return { ...p, lastSeen: m.day }
+  const box = m.box ?? 1
   return {
-    schemaVersion: SCHEMA_VERSION, phase, item: m.item, box: 1, longTerm: false,
-    nextReview: addDays(m.day, GAP_DAYS[1]), lastAnswered: null, lastSeen: m.day,
+    schemaVersion: SCHEMA_VERSION, phase, item: m.item, box, longTerm: false,
+    nextReview: addDays(m.day, GAP_DAYS[box]), lastAnswered: null, lastSeen: m.day,
     missedOn: null, timesMissed: 0, answersApplied: 0,
   }
 }
@@ -32,7 +33,7 @@ function answer(p: Progress, a: Answer): Progress {
   if (!a.right) {
     next.timesMissed += 1
     next.missedOn = a.day
-    if (a.step !== 'show') Object.assign(next, { box: 1, longTerm: false, nextReview: addDays(a.day, GAP_DAYS[1]) })
+    if (a.step !== 'show' && a.step !== 'try') Object.assign(next, { box: 1, longTerm: false, nextReview: addDays(a.day, GAP_DAYS[1]) })
     return next
   }
   // A second correct review on the same day, perhaps on another device, is not due, so it moves nothing.

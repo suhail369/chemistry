@@ -1,8 +1,9 @@
-import { collection, doc, getDocs, onSnapshot, setDoc, waitForPendingWrites, writeBatch } from 'firebase/firestore'
+import { collection, doc, getDocs, onSnapshot, setDoc, updateDoc, waitForPendingWrites, writeBatch } from 'firebase/firestore'
 import { SCHEMA_VERSION, type Progress, type ProgressMap, type Session } from '../engine/types'
 import { now } from './clock'
 import { firebase } from './firebase'
 import { readChild, readSession, type Child } from './records'
+import { openUpkeep } from './upkeep'
 
 /** How long to wait for a first answer when wifi is on but the internet is not. */
 const EMPTY_WAIT_MS = 5000
@@ -38,22 +39,29 @@ export function openStore(familyId: string) {
   trackSaving() // Picks up anything left over from last time.
 
   return {
+    ...openUpkeep(family, trackSaving),
     watchChildren(show: (children: Child[]) => void) {
       return onSnapshot(collection(family, 'children'), { includeMetadataChanges: true }, (snap) => {
         // An empty answer from the offline copy may only mean that nothing has arrived yet.
         if (snap.empty && snap.metadata.fromCache && navigator.onLine) return
-        show(snap.docs.map((d) => readChild(d.id, d.data())).sort((a, b) => a.createdAt - b.createdAt))
+        show(snap.docs.map((d) => readChild(d.id, d.data())).filter((c) => !c.deleting).sort((a, b) => a.createdAt - b.createdAt))
       })
     },
     async createFamily() {
       const at = now().getTime()
       await setDoc(family, { schemaVersion: SCHEMA_VERSION, createdAt: at }).catch(() => {}) // Already there is fine.
     },
-    saveChild({ id, ...child }: Child) {
+    addChild({ id, ...child }: Child) {
       void setDoc(childRef(id), child).catch(report)
       trackSaving()
     },
-    watchSessions(childId: string, show: (sessions: Session[]) => void) {
+    /** Fails for a child who has been deleted, so an offline device cannot bring one back by accident. */
+    saveChild({ id, ...child }: Child) {
+      void updateDoc(childRef(id), child).catch(report)
+      trackSaving()
+    },
+    /** Sessions from before a reset are left out, even if another device still has them. */
+    watchSessions({ id: childId, resetAt }: Pick<Child, 'id' | 'resetAt'>, show: (sessions: Session[]) => void) {
       let shown = false
       const empty = setTimeout(() => { if (!shown) { shown = true; show([]) } }, EMPTY_WAIT_MS)
       const stop = onSnapshot(collection(childRef(childId), 'sessions'), { includeMetadataChanges: true }, (snap) => {
@@ -61,7 +69,7 @@ export function openStore(familyId: string) {
         if (!shown && snap.empty && snap.metadata.fromCache && navigator.onLine) return
         if (shown && !snap.docChanges().length) return // Only the saving state changed.
         shown = true
-        show(snap.docs.map((d) => readSession(d.id, d.data())))
+        show(snap.docs.map((d) => readSession(d.id, d.data())).filter((s) => s.start >= resetAt))
       })
       return () => { clearTimeout(empty); stop() }
     },

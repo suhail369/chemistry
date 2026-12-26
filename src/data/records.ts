@@ -8,9 +8,14 @@ export interface Child {
   picture: string
   hidden: boolean
   createdAt: number
-  settings: { autoRead: boolean; newPerDay: 1 | 2 | 3; sounds: boolean }
+  /** tryFirst: each new pack starts with its challenge, until something in it is missed. */
+  settings: { autoRead: boolean; newPerDay: 1 | 2 | 3; sounds: boolean; tryFirst: boolean }
   /** The pictures a child chose as "My trick" for an element. */
   tricks: Record<ItemId, string[]>
+  /** Sessions that started before this moment no longer count. 0 means never reset. */
+  resetAt: number
+  /** Being deleted. Shown nowhere, and finished the next time a parent is online. */
+  deleting: boolean
 }
 
 type Raw = Record<string, unknown>
@@ -39,6 +44,7 @@ export function readChild(id: string, raw: Raw): Child {
   const c = upgrade(raw, CHILD_UPGRADES) as Partial<Child>
   return {
     id, schemaVersion: c.schemaVersion ?? SCHEMA_VERSION, name: c.name ?? '', colour: c.colour ?? 'blue', picture: c.picture ?? 'star',
-    hidden: c.hidden ?? false, createdAt: c.createdAt ?? 0, settings: { autoRead: false, newPerDay: 3, sounds: true, ...c.settings }, tricks: c.tricks ?? {},
+    hidden: c.hidden ?? false, createdAt: c.createdAt ?? 0, settings: { autoRead: false, newPerDay: 3, sounds: true, tryFirst: false, ...c.settings }, tricks: c.tricks ?? {},
+    resetAt: c.resetAt ?? 0, deleting: c.deleting ?? false,
   }
 }

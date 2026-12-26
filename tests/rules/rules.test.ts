@@ -102,8 +102,69 @@ describe('the family itself', () => {
     await assertFails(setDoc(doc(db, 'families/one/children/ghost/progress/pt.He'), progress))
     await assertFails(setDoc(doc(db, 'families/one/children/ghost/sessions/s1'), session()))
   })
-  it('cannot delete anything yet: that arrives with the full parent section', async () => {
-    await assertFails(deleteDoc(doc(as('parent-one'), CHILD)))
-    await assertFails(deleteDoc(doc(as('parent-one'), `${CHILD}/sessions/s1`)))
+  it('can set a starting point', async () => {
+    const db = as('parent-one')
+    await assertSucceeds(setDoc(doc(db, CHILD), { ...child, resetAt: 0, deleting: false, settings: { ...child.settings, tryFirst: true } }))
+    await assertFails(setDoc(doc(db, CHILD), { ...child, settings: { ...child.settings, tryFirst: 'yes' } }))
+    await assertFails(setDoc(doc(db, CHILD), { ...child, resetAt: 'now' }))
+  })
+})
+
+describe('deleting and resetting', () => {
+  /** A login whose PIN was entered this many minutes ago. */
+  const after = (minutes: number, uid = 'parent-one') =>
+    env.authenticatedContext(uid, { auth_time: Math.floor(Date.now() / 1000) - minutes * 60 }).firestore() as unknown as Firestore
+  const fill = (n: number) => env.withSecurityRulesDisabled(async (c) => {
+    const db = c.firestore() as unknown as Firestore
+    const batch = writeBatch(db)
+    for (let i = 0; i < n; i++) batch.set(doc(db, `${CHILD}/sessions/many-${i}`), session({ id: `many-${i}` }))
+    await batch.commit()
+  })
+
+  it('needs the PIN to have been entered in the last 5 minutes', async () => {
+    for (const db of [as('parent-one'), after(6), after(0, 'parent-two'), after(0, 'someone')]) {
+      await assertFails(setDoc(doc(db, CHILD), { ...child, deleting: true }))
+      await assertFails(setDoc(doc(db, CHILD), { ...child, resetAt: 5 }))
+      await assertFails(deleteDoc(doc(db, `${CHILD}/progress/pt.He`)))
+      await assertFails(deleteDoc(doc(db, `${CHILD}/sessions/s1`)))
+      await assertFails(deleteDoc(doc(db, CHILD)))
+    }
+  })
+  it('deletes a child only after marking it, and sessions first', async () => {
+    const db = after(1)
+    await assertFails(deleteDoc(doc(db, CHILD)))
+    await assertFails(deleteDoc(doc(db, `${CHILD}/sessions/s1`)))
+    await assertSucceeds(setDoc(doc(db, CHILD), { ...child, deleting: true }))
+    await assertFails(setDoc(doc(db, CHILD), child)) // No way back halfway.
+    await assertFails(setDoc(doc(db, `${CHILD}/sessions/s2`), session({ id: 's2' }))) // Another device is still playing.
+    await assertFails(setDoc(doc(db, `${CHILD}/progress/pt.He`), progress))
+    await assertSucceeds(deleteDoc(doc(db, `${CHILD}/sessions/s1`)))
+    await assertSucceeds(deleteDoc(doc(db, `${CHILD}/progress/pt.He`)))
+    await assertSucceeds(deleteDoc(doc(db, CHILD)))
+    await assertFails(setDoc(doc(db, `${CHILD}/sessions/s2`), session({ id: 's2' })))
+  })
+  it('resets by date: older sessions can go and cannot come back, newer ones are safe', async () => {
+    const db = after(1), later = as('parent-one')
+    await assertSucceeds(setDoc(doc(db, CHILD), { ...child, resetAt: 5 }))
+    await assertSucceeds(setDoc(doc(later, `${CHILD}/sessions/new`), session({ id: 'new', start: 5, end: 6 })))
+    await assertFails(setDoc(doc(later, `${CHILD}/sessions/old`), session({ id: 'old', start: 4, end: 6 })))
+    await assertFails(setDoc(doc(later, `${CHILD}/sessions/s1`), session({ end: 9, answers: [answer('pt.H'), answer('pt.He')] })))
+    await assertFails(setDoc(doc(later, CHILD), child)) // A device with an older copy of the site cannot undo the reset.
+    await assertSucceeds(setDoc(doc(later, CHILD), { ...child, name: 'Ash', resetAt: 5 }))
+    await assertFails(deleteDoc(doc(db, `${CHILD}/sessions/new`)))
+    await assertSucceeds(deleteDoc(doc(db, `${CHILD}/sessions/s1`)))
+  })
+  it('clears and restores 100 sessions at a time', async () => {
+    const db = after(1)
+    await fill(100)
+    await assertSucceeds(setDoc(doc(db, CHILD), { ...child, resetAt: 5 }))
+    const clear = writeBatch(db), back = writeBatch(db)
+    for (let i = 0; i < 100; i++) {
+      clear.delete(doc(db, `${CHILD}/sessions/many-${i}`))
+      back.set(doc(db, `${CHILD}/sessions/many-${i}`), session({ id: `many-${i}`, answers: Array.from({ length: 30 }, () => answer('pt.H')) }))
+    }
+    await assertSucceeds(clear.commit())
+    await assertSucceeds(setDoc(doc(db, CHILD), { ...child, resetAt: 0 }))
+    await assertSucceeds(back.commit())
   })
 })

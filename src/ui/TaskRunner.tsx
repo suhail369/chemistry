@@ -22,7 +22,7 @@ interface Props {
   side?: (finished: number) => ReactNode
 }
 
-/** Runs tasks one at a time. A missed task comes back once at the end. */
+/** Runs tasks one at a time. A missed task comes back once at the end, unless it is about something not taught yet. */
 export function TaskRunner({ tasks, onAnswer, onDone, side }: Props) {
   const [queue, setQueue] = useState(tasks)
   const [index, setIndex] = useState(0)
@@ -56,7 +56,7 @@ export function TaskRunner({ tasks, onAnswer, onDone, side }: Props) {
     onAnswer(task, step, r)
     const ok = r.every((x) => x.right)
     if (ok) { play('right'); setFinished((n) => n + 1) }
-    else if (step !== 'practice') setQueue([...queue, { task, step: 'practice' }])
+    else if (step !== 'practice' && step !== 'try') setQueue([...queue, { task, step: 'practice' }])
   }
   const advance = () => {
     setResults(null)

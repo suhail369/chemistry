@@ -1,4 +1,4 @@
-import { EmailAuthProvider, onAuthStateChanged, reauthenticateWithCredential, signInWithEmailAndPassword, signOut } from 'firebase/auth'
+import { EmailAuthProvider, onAuthStateChanged, reauthenticateWithCredential, signInWithEmailAndPassword, signOut, updatePassword } from 'firebase/auth'
 import { doc, getDoc } from 'firebase/firestore'
 import { firebase, FAMILY_LOGIN, isConfigured } from './firebase'
 import { now } from './clock'
@@ -9,7 +9,7 @@ const WAIT_SECONDS = 60
 const TRIES_KEY = 'element-tray:pin-tries'
 const COPY_KEY = 'element-tray:pin-check'
 
-export type PinError = 'wrong' | 'wait' | 'tooMany' | 'offline' | 'noAccess' | 'setup' | 'other'
+export type PinError = 'wrong' | 'wait' | 'tooMany' | 'offline' | 'needsInternet' | 'easy' | 'different' | 'noAccess' | 'setup' | 'other'
 export type PinResult = { ok: true } | { ok: false; error: PinError; seconds?: number }
 
 // ---- Slowing down guesses on this device ----
@@ -74,11 +74,42 @@ async function attempt(check: () => Promise<unknown>, pin: string): Promise<PinR
 /** First time on a device. Google's servers check the PIN. */
 export const enterPin = (pin: string) => attempt(() => signInWithEmailAndPassword(firebase().auth, FAMILY_LOGIN, pin), pin)
 
+const askServer = (pin: string) => {
+  const user = firebase().auth.currentUser!
+  return attempt(() => reauthenticateWithCredential(user, EmailAuthProvider.credential(FAMILY_LOGIN, pin)), pin)
+}
+
+/**
+ * Before deleting, resetting, restoring or changing the PIN. Only Google's servers can say yes,
+ * and the security rules then allow it for 5 minutes.
+ */
+export async function confirmPin(pin: string): Promise<PinResult> {
+  if (!firebase().auth.currentUser) return { ok: false, error: 'other' }
+  const result = await askServer(pin)
+  return !result.ok && result.error === 'offline' ? { ok: false, error: 'needsInternet' } : result
+}
+
+/** 11111111 or 12345678 would be the first things a child tries. */
+export const isEasyPin = (pin: string) => {
+  const steps = [...pin].slice(1).map((d, i) => Number(d) - Number(pin[i]))
+  return new Set(steps).size === 1 && Math.abs(steps[0]) <= 1
+}
+
+/** Straight after confirmPin. Other devices ask for the new PIN within about an hour. */
+export async function changePin(pin: string): Promise<PinResult> {
+  try {
+    await updatePassword(firebase().auth.currentUser!, pin)
+  } catch (e) {
+    return { ok: false, error: isOffline(codeOf(e)) ? 'needsInternet' : 'other' }
+  }
+  await keepCopy(pin)
+  return { ok: true }
+}
+
 /** Opening the parent section. Uses this device's scrambled copy only when there is no internet. */
 export async function checkPin(pin: string): Promise<PinResult> {
-  const user = firebase().auth.currentUser
-  if (!user) return { ok: false, error: 'other' }
-  const result = await attempt(() => reauthenticateWithCredential(user, EmailAuthProvider.credential(FAMILY_LOGIN, pin)), pin)
+  if (!firebase().auth.currentUser) return { ok: false, error: 'other' }
+  const result = await askServer(pin)
   if (result.ok || result.error !== 'offline') return result
   const matches = await matchesCopy(pin)
   if (matches === null) return result

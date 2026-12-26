@@ -7,7 +7,7 @@ import { contentOf, getElement, isElement, nameOf, OUTLINES, PACKS } from '../co
 import { now, today } from '../data/clock'
 import { SessionRecorder } from '../data/recorder'
 import { deviceId } from '../data/store'
-import { CHALLENGE_PASS, endingFor, learnedOn, openPack, planSession, type Ending } from '../engine/planner'
+import { CHALLENGE_PASS, coreOf, endingFor, learnedOn, openPack, planSession, type Ending } from '../engine/planner'
 import { passedPacks } from '../engine/schedule'
 import type { ItemId, Step } from '../engine/types'
 import { challengeTasks, contextFor, followUp, reviewTask, showTasks } from '../tasks/plan'
@@ -36,17 +36,18 @@ export function SessionPage() {
   const rec = recorder.current
 
   const [plan] = useState(() => planSession({
-    today: today(), progress: player.progress, sessions: player.sessions, packs: OUTLINES, passed: player.passed, newPerDay: player.child.settings.newPerDay,
+    today: today(), progress: player.progress, sessions: player.sessions, packs: OUTLINES, passed: player.passed, ...player.child.settings,
   }))
   const [pack] = useState(() => openPack(OUTLINES, player.passed)) // Fixed for this session, even after it is passed.
+  const trying = !!plan.tryPack
   const ending = (): Ending => endingFor(plan, pack, rec.progress(), today())
-  const [stage, setStage] = useState<Stage>(() => (plan.remember.length ? 'remember' : plan.learn.length ? 'learn' : ending() === 'challenge' ? 'story' : 'nothing'))
+  const [stage, setStage] = useState<Stage>(() => (plan.remember.length ? 'remember' : plan.learn.length ? 'learn' : ['challenge', 'try'].includes(ending()) ? 'story' : 'nothing'))
   const [lesson, setLesson] = useState(0)
   const [tasks, setTasks] = useState<QueuedTask[]>(() => (stage === 'remember' ? makeReview() : []))
   const [missed, setMissed] = useState<ItemId[]>([])
   const [touched, setTouched] = useState<ItemId[]>([])
   const challenge = useRef({ done: 0, right: 0 }) // First answers only. Repeats never count.
-  const [outcome, setOutcome] = useState<'none' | 'passed' | 'again'>('none')
+  const [outcome, setOutcome] = useState<'none' | 'passed' | 'again' | 'tried'>('none')
   const [longTerm, setLongTerm] = useState<ItemId[]>([])
 
   useEffect(() => {
@@ -60,8 +61,8 @@ export function SessionPage() {
     }
   }, [rec])
 
-  function context() {
-    return contextFor(rec.progress(), today(), Math.random)
+  function context(extra: ItemId[] = []) {
+    return contextFor(rec.progress(), today(), Math.random, extra)
   }
 
   function makeReview(): QueuedTask[] {
@@ -74,7 +75,7 @@ export function SessionPage() {
   }
   function startEnding() {
     const kind = ending()
-    if (kind === 'challenge') return setStage('story')
+    if (kind === 'challenge' || kind === 'try') return setStage('story')
     if (kind === 'none') return finish()
     const learnedToday = learnedOn(rec.all(), today())
     const items = plan.learn.length ? learnedToday : plan.remember
@@ -96,6 +97,18 @@ export function SessionPage() {
     setTouched((t) => [...new Set([...t, ...results.map((r) => r.item)])])
     setMissed((m) => [...new Set([...m, ...results.filter((r) => !r.right).map((r) => r.item)])])
     setLongTerm((l) => [...l, ...results.map((r) => r.item).filter((i) => isElement(i) && after[i]?.longTerm && !before[i]?.longTerm)])
+    if (step === 'try') {
+      const c = challenge.current
+      c.done++
+      if (results.every((r) => r.right)) c.right++
+      if (c.done < tasks.length) return
+      const wrong = [...missed, ...results.filter((r) => !r.right).map((r) => r.item)]
+      const known = coreOf(pack!).filter((id) => !wrong.includes(id))
+      const passed = known.length === coreOf(pack!).length
+      rec.tried(known, { pack: pack!.id, right: c.right, total: c.done, passed })
+      // The first pack with something new in it is the starting point. From here on, lessons come first.
+      if (!passed) store.saveChild({ ...player.child, settings: { ...player.child.settings, tryFirst: false } })
+    }
     if (step === 'challenge') {
       const c = challenge.current
       c.done++
@@ -134,11 +147,12 @@ export function SessionPage() {
         {stage === 'story' && story && (
           <section className="paper paper-story">
             <StoryPicture name={story.art} ready={0} />
-            <Say as="h1" lines={story.opening} />
+            <Say as="h1" lines={trying ? [child.try.title, child.try.how] : story.opening} />
             <button type="button" className="go" onClick={() => {
               challenge.current = { done: 0, right: 0 }
               setMissed([]); setTouched([])
-              setTasks(challengeTasks(PACKS.find((p) => p.id === pack!.id)!, context()).map((task) => ({ task, step: 'challenge' })))
+              const all = challengeTasks(PACKS.find((p) => p.id === pack!.id)!, context(trying ? coreOf(pack!) : []))
+              setTasks(all.map((task) => ({ task, step: trying ? 'try' : 'challenge' })))
               setStage('challenge')
             }}>{child.letsGo}<Icon name="next" /></button>
           </section>
@@ -146,15 +160,22 @@ export function SessionPage() {
 
         {stage === 'challenge' && (
           <TaskRunner key="challenge" tasks={tasks} onAnswer={onAnswer} side={(done) => <StoryPicture name={story!.art} ready={done} />} onDone={() => {
-            const passed = challenge.current.right >= CHALLENGE_PASS
-            setOutcome(passed ? 'passed' : 'again')
+            const passed = trying ? passedPacks(rec.all()).includes(pack!.id) : challenge.current.right >= CHALLENGE_PASS
+            setOutcome(passed ? 'passed' : trying ? 'tried' : 'again')
             finish(passed)
           }} />
         )}
 
         {stage === 'end' && (
           <section className="paper paper-end">
-            {outcome !== 'none' && story && (
+            {outcome === 'tried' && (
+              <>
+                <Say as="h1" lines={[child.try.done]} />
+                <TileRow title={child.end.know} ids={coreOf(pack!).filter((i) => !missed.includes(i))} />
+                <TileRow title={child.try.rest} ids={coreOf(pack!).filter((i) => missed.includes(i))} />
+              </>
+            )}
+            {(outcome === 'passed' || outcome === 'again') && story && (
               <>
                 <StoryPicture name={story.art} ready={outcome === 'passed' ? 8 : 5} />
                 <Say as="h1" lines={outcome === 'again' ? story.again : [story.passed, openPack(OUTLINES, passedPacks(rec.all())) ? child.end.newPack : child.end.met(Object.keys(rec.progress()).filter(isElement).length)]} />
@@ -162,7 +183,7 @@ export function SessionPage() {
             )}
             {longTerm.map((id) => <Say key={id} lines={[child.end.longTime(nameOf(id))]} auto={false} />)}
             {outcome === 'none' && <TileRow title={child.end.know} ids={touched.filter((i) => isElement(i) && !missed.includes(i))} />}
-            <TileRow title={child.end.tomorrow} ids={missed.filter(isElement)} />
+            {outcome !== 'tried' && <TileRow title={child.end.tomorrow} ids={missed.filter(isElement)} />}
             <div className="row">
               <button type="button" className="go" onClick={() => go('/home')}>{child.done}</button>
               <Link className="go go-plain" to="/periodic-table">{child.explore}</Link>

@@ -151,8 +151,34 @@ export const finishPack6 = async (family: Family, child: string) => {
 }
 
 export async function saved(family: Family, child: string, kind: 'sessions' | 'progress'): Promise<any[]> {
-  const r = await (await fetch(`${ROOT}/v1/${DB}/families/${family.id}/children/${child}/${kind}?pageSize=100`, { headers: owner })).json()
+  const r = await (await fetch(`${ROOT}/v1/${DB}/families/${family.id}/children/${child}/${kind}?pageSize=300`, { headers: owner })).json()
   return (r.documents ?? []).map((d: any) => fromValue({ mapValue: { fields: d.fields } }))
+}
+
+export async function childDoc(family: Family, child: string): Promise<any | null> {
+  const r = await fetch(`${ROOT}/v1/${DB}/families/${family.id}/children/${child}`, { headers: owner })
+  return r.ok ? fromValue({ mapValue: { fields: (await r.json()).fields } }) : null
+}
+/** Changes some fields of a child, as another device would. */
+export async function setChild(family: Family, child: string, part: Record<string, unknown>) {
+  const mask = Object.keys(part).map((k) => `updateMask.fieldPaths=${k}`).join('&')
+  const r = await fetch(`${ROOT}/v1/${DB}/families/${family.id}/children/${child}?${mask}`, { method: 'PATCH', headers: owner, body: JSON.stringify({ fields: (toValue(part) as any).mapValue.fields }) })
+  if (!r.ok) throw new Error(await r.text())
+}
+/** Writes one session from some days ago. */
+export async function addSession(family: Family, child: string, id: string, daysAgo: number, more: (day: string, at: number) => object) {
+  const d = new Date(Date.now() - daysAgo * 86_400_000), at = d.getTime()
+  const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  const session = { schemaVersion: 1, id, phase: 'periodic-table', kind: 'play', deviceId: 'test', localDay: day, start: at, end: at + 60_000, activeSeconds: 60, completed: true, learned: [], seen: [], answers: [], challenge: null, ...more(day, at) }
+  const r = await fetch(`${ROOT}/v1/${DB}/families/${family.id}/children/${child}/sessions/${id}`, { method: 'PATCH', headers: owner, body: JSON.stringify({ fields: (toValue(session) as any).mapValue.fields }) })
+  if (!r.ok) throw new Error(await r.text())
+}
+/** From the players page into the parent section, and on to one of its pages. */
+export async function openParent(page: Page, tab?: 'Children' | 'Data') {
+  await page.getByRole('link', { name: 'Parent' }).click()
+  await enterPin(page)
+  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible()
+  if (tab) await page.getByRole('link', { name: tab, exact: true }).click()
 }
 
 export async function enterPin(page: Page, digits = pin) {

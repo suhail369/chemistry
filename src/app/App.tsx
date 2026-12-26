@@ -9,7 +9,11 @@ import { passedPacks, rebuild } from '../engine/schedule'
 import type { Session } from '../engine/types'
 import { EnterPage, HomePage, PlayersPage, SetupPage } from '../pages/EntryPages'
 import { ElementCard } from '../pages/ElementCard'
-import { EditChildPage, OverviewPage, ParentGate } from '../pages/ParentPages'
+import { ChildReportPage } from '../pages/parent/ChildReport'
+import { ChildrenPage, DeleteChildPage, EditChildPage } from '../pages/parent/Children'
+import { ChangePinPage, DataPage, ResetChildPage } from '../pages/parent/Data'
+import { OverviewPage } from '../pages/parent/Overview'
+import { ParentGate } from '../pages/parent/ParentGate'
 import { SessionPage } from '../pages/SessionPage'
 import { TablePage } from '../pages/TablePage'
 import { parent } from '../text/en'
@@ -54,14 +58,20 @@ function FamilyRoutes({ familyId }: { familyId: string }) {
           <Route path="/setup" element={<SetupPage />} />
           <Route element={family.children.length ? <Outlet /> : <Navigate to="/setup" replace />}>
             <Route path="/" element={<ForgetPlayer forget={() => pick(null)}><PlayersPage onPick={pick} /></ForgetPlayer>} />
-            <Route element={current ? <Playing key={current.id} child={current} /> : <Navigate to="/" replace />}>
+            <Route element={current ? <Playing key={`${current.id} ${current.resetAt}`} child={current} /> : <Navigate to="/" replace />}>
               <Route path="/home" element={<HomePage />} />
               <Route path="/session" element={<SessionPage />} />
               <Route path="/periodic-table" element={<TablePage />}><Route path=":symbol" element={<ElementCard />} /></Route>
             </Route>
             <Route path="/parent" element={<ParentGate />}>
               <Route index element={<OverviewPage />} />
+              <Route path="child/:id" element={<ChildReportPage />} />
+              <Route path="children" element={<ChildrenPage />} />
               <Route path="children/:id" element={<EditChildPage />} />
+              <Route path="children/:id/delete" element={<DeleteChildPage />} />
+              <Route path="data" element={<DataPage />} />
+              <Route path="data/pin" element={<ChangePinPage />} />
+              <Route path="data/reset/:id" element={<ResetChildPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
@@ -84,13 +94,14 @@ function Quiet() {
   return null
 }
 
-/** Loads one child's sessions and works out their progress. Remounts when the child changes. */
+/** Loads one child's sessions and works out their progress. Remounts when the child changes, or starts afresh. */
 function Playing({ child }: { child: Child }) {
   const { store } = useFamily()
   const [sessions, setSessions] = useState<Session[] | null>(null)
   const latest = useRef<Session[]>([])
   const repaired = useRef(false)
-  useEffect(() => store.watchSessions(child.id, (s) => { latest.current = s; setSessions(s) }), [store, child.id])
+  const { id, resetAt } = child
+  useEffect(() => store.watchSessions({ id, resetAt }, (s) => { latest.current = s; setSessions(s) }), [store, id, resetAt])
 
   useEffect(() => { allowSounds(child.settings.sounds); return () => allowSounds(false) }, [child.settings.sounds])
 

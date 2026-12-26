@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { addChildren, enterPin, expect, finish, finishPack2, finishPack3, finishPack4, finishPack5, finishPack6, lesson, next, open, play, setDay, startChromium, startIodine, startMetals, startPack2, startPack3, startPack4, startPack5, startPack6, startPlatinum, startThreeSteps, startZinc, test } from './helpers'
+import { addChildren, addSession, enterPin, expect, finish, finishPack2, finishPack3, finishPack4, finishPack5, finishPack6, lesson, next, open, openParent, play, setChild, setDay, startChromium, startIodine, startMetals, startPack2, startPack3, startPack4, startPack5, startPack6, startPlatinum, startThreeSteps, startZinc, test } from './helpers'
 
 const problems = async (page: Page, where: string) => {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
@@ -72,9 +73,106 @@ test('no accessibility faults on the other pages', async ({ page, family }) => {
   found.push(...await problems(page, 'card'))
   await page.goto('/parent')
   await enterPin(page)
-  await page.locator('.plain-head').waitFor()
-  found.push(...await problems(page, 'parent'))
   expect(found).toEqual([])
+})
+
+/** Every page of the parent section, with something on it. */
+const PARENT_PAGES: [string, (page: Page) => Promise<void>][] = [
+  ['the gate', async (page) => { await page.getByRole('link', { name: 'Back to playing' }).click(); await page.getByRole('link', { name: 'Parent' }).click() }],
+  ['overview', async (page) => { await enterPin(page); await expect(page.getByText('Missed', { exact: false }).or(page.getByText('Next:')).first()).toBeVisible() }],
+  ['one child', async (page) => { await page.getByRole('link', { name: 'See details for Asha' }).click(); await page.getByRole('button', { name: /Show all/ }).click() }],
+  ['children', async (page) => { await page.getByRole('link', { name: 'Children', exact: true }).click(); await expect(page.getByText('A hidden child')).toBeVisible() }],
+  ['edit', async (page) => { await page.getByRole('link', { name: 'Edit Asha' }).click(); await page.getByRole('button', { name: 'Try each pack first' }).click() }],
+  ['delete', async (page) => { await page.getByRole('link', { name: 'Children', exact: true }).click(); await page.getByRole('link', { name: 'Delete Asha' }).click() }],
+  ['the PIN again', async (page) => { await page.getByRole('button', { name: 'Delete Asha' }).click(); await enterPin(page, '00000000'); await expect(page.getByText('That PIN is not right.')).toBeVisible() }],
+  ['data', async (page) => { await page.getByRole('link', { name: 'Data', exact: true }).click(); await page.locator('input[type=file]').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{}') }); await expect(page.getByText('That file is not a copy')).toBeVisible() }],
+  ['reset', async (page) => { await page.getByRole('link', { name: 'Reset progress for Asha' }).click() }],
+  ['change the PIN', async (page) => { await page.getByRole('link', { name: 'Data', exact: true }).click(); await page.getByRole('link', { name: 'Change the PIN' }).click() }],
+]
+for (const [name, width, height] of [['small phone', 320, 640], ['phone', 390, 844], ['tablet upright', 768, 1024], ['laptop', 1366, 700]] as const) {
+  test(`the parent section has no accessibility faults, and fits a ${name}`, async ({ page, family }) => {
+    await still(page)
+    await page.setViewportSize({ width, height })
+    await addChildren(family, 'Asha', 'A name of 24 letters now')
+    await finishPack3(family, 'asha')
+    for (const n of [1, 2, 3]) await addSession(family, 'asha', `miss-${n}`, n, (day, at) => ({ completed: false, answers: [{ item: 'pt.Ne', task: 'choose', step: 'remember', box: 1, right: false, chose: 'pt.N', daysSinceSeen: 1, day, at }] }))
+    await setChild(family, 'a name of 24 letters now', { hidden: true })
+    await open(page)
+    await openParent(page)
+    const found: string[] = []
+    for (const [where, go] of PARENT_PAGES) {
+      await go(page)
+      found.push(...await problems(page, where))
+      found.push(...await page.evaluate((w) => {
+        const wide = document.documentElement.scrollWidth - document.documentElement.clientWidth
+        const small = [...document.querySelectorAll<HTMLElement>('main button, main a, header a, .check')].filter((e) => e.offsetWidth && (e.offsetWidth < 44 || e.offsetHeight < 44)).map((e) => `${e.textContent} ${e.offsetWidth}x${e.offsetHeight}`)
+        const cut = [...document.querySelectorAll<HTMLElement>('main *')].filter((e) => e.children.length === 0 && !e.closest('svg, .hidden, .tray-table') && e.getBoundingClientRect().right > innerWidth + 1).map((e) => e.textContent)
+        return [...(wide > 0 ? [`${w}: ${wide}px too wide`] : []), ...small.map((s) => `${w}: small ${s}`), ...cut.map((c) => `${w}: cut off ${c}`)]
+      }, where))
+    }
+    expect(found).toEqual([])
+  })
+}
+
+test('the Parent link never covers a tile, however many children there are', async ({ page, family }) => {
+  await still(page)
+  await addChildren(family, 'Asha', 'Ravi', 'Meera', 'Kabir', 'Tara', 'Dev')
+  await open(page)
+  await expect(page.locator('.player')).toHaveCount(6)
+  const clear = () => page.evaluate(() => {
+    const link = document.querySelector('.parent-link')!.getBoundingClientRect()
+    return [...document.querySelectorAll('.player, .drawer')].every((e) => { const b = e.getBoundingClientRect(); return b.right <= link.left || b.left >= link.right || b.bottom <= link.top || b.top >= link.bottom })
+  })
+  const sizes = [[320, 568], [390, 664], [768, 1024], [1024, 700], [1366, 700]]
+  for (const [width, height] of sizes) { await page.setViewportSize({ width, height }); expect(await clear(), `players at ${width}`).toBe(true) }
+  await page.getByRole('button', { name: 'Asha' }).click()
+  await page.locator('.drawer').first().waitFor()
+  for (const [width, height] of sizes) { await page.setViewportSize({ width, height }); expect(await clear(), `home at ${width}`).toBe(true) }
+})
+
+test('the parent section works with only a keyboard', async ({ page, family }) => {
+  await addChildren(family, 'Asha', 'Ravi')
+  await open(page)
+  const press = async (role: 'link' | 'button', name: string) => {
+    const target = page.getByRole(role, { name, exact: true })
+    await target.waitFor()
+    for (let i = 0; i < 90; i++) { if (await target.evaluate((e) => e === document.activeElement)) return page.keyboard.press('Enter'); await page.keyboard.press('Tab') }
+    throw new Error(`Tab never reached "${name}"`)
+  }
+  const { pin } = JSON.parse(readFileSync('scripts/local-family.json', 'utf8'))
+  const heading = (name: string) => expect(page.getByRole('heading', { level: 1, name })).toBeFocused()
+  await press('link', 'Parent')
+  await heading('Parent section')
+  await page.keyboard.type(pin)
+  await heading('Overview')
+  await press('link', 'See details for Asha')
+  await heading('Asha')
+  await press('link', 'Children')
+  await heading('Children')
+  await press('link', 'Delete Ravi')
+  await heading('Delete Ravi?')
+  await press('button', 'Delete Ravi')
+  await heading('Delete Ravi?')
+  await page.keyboard.type(pin)
+  await expect(page.getByText('Ravi was deleted.')).toBeVisible()
+  await heading('Children')
+  await press('link', 'Back to playing')
+  await expect(page.locator('.player')).toHaveText(['Asha'])
+})
+
+test('no accessibility faults when a child tries a pack before its lessons', async ({ page, family }) => {
+  await still(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await addChildren(family, 'Asha')
+  await setChild(family, 'asha', { settings: { autoRead: false, newPerDay: 3, tryFirst: true } })
+  await open(page)
+  await play(page, 'Asha')
+  const found: string[] = []
+  await finish(page, { wrong: (n) => n === 1, look: async (name) => { if (name === 'story') found.push(...await problems(page, name)) } })
+  await expect(page.getByText('We will learn these next')).toBeVisible()
+  found.push(...await problems(page, 'end'))
+  expect(found).toEqual([])
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
 })
 
 test('everything works with a keyboard, and tiles can be dragged', async ({ page, family }) => {
