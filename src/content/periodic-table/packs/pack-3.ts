@@ -7,7 +7,7 @@ const Na = 'pt.Na', Cl = 'pt.Cl', Mg = 'pt.Mg', I = 'pt.I', F = 'pt.F'
 const fizzers = 'pt.idea.fizzers', grabbers = 'pt.idea.grabbers'
 
 /** Living things hold all of these, so none of them can be a wrong answer beside another. */
-const LIVING = ['pt.H', 'pt.N', 'pt.O', 'pt.C', 'pt.P', 'pt.S', 'pt.K', 'pt.Ca', Na, Cl, Mg, I, F, 'pt.Fe', 'pt.Cu']
+const LIVING = ['pt.H', 'pt.N', 'pt.O', 'pt.C', 'pt.P', 'pt.S', 'pt.K', 'pt.Ca', Na, Cl, Mg, I, F, 'pt.Fe', 'pt.Cu', 'pt.Zn', 'pt.Co', 'pt.Si']
 
 const pack: PackContent = {
   id: 'pt.pack-3',
@@ -28,7 +28,7 @@ const pack: PackContent = {
       symbol: 'Na',
       pictures: [
         { art: 'salt', label: 'Table salt', fits: [Na, Cl, I] },
-        { art: 'street-light', label: 'Yellow street light', fits: [Na, 'pt.Ne', 'pt.P', 'pt.Fe', 'pt.Al', 'pt.Cu'] },
+        { art: 'street-light', label: 'Yellow street light', fits: [Na, 'pt.Ne', 'pt.P', 'pt.Fe', 'pt.Al', 'pt.Cu', 'pt.Zn', 'pt.Si', 'pt.Pb'] },
       ],
       front: fact('Sodium is in table salt.', 'rsc-na'),
       clue: [fact("Sodium's old name was natrium.", 'wiki-names'), fact("That's why it's [Na].", 'wiki-names')],
@@ -170,7 +170,7 @@ const pack: PackContent = {
       symbol: 'F',
       pictures: [
         { art: 'toothpaste', label: 'Toothpaste', fits: [F, Na, Cl, Mg, 'pt.H', 'pt.C', 'pt.O', 'pt.P', 'pt.S', 'pt.K', 'pt.Ca', 'pt.Al', 'pt.Si', 'pt.Sn', 'pt.Ti', 'pt.Zn'] },
-        { art: 'pan', label: 'Non-stick pan', fits: [F, 'pt.C', 'pt.Al', 'pt.Fe', 'pt.Ti', 'pt.Cr', 'pt.Ni', 'pt.Cu'] },
+        { art: 'pan', label: 'Non-stick pan', fits: [F, 'pt.C', 'pt.Al', 'pt.Fe', 'pt.Ti', 'pt.Cr', 'pt.Ni', 'pt.Cu', 'pt.Si'] },
       ],
       front: fact('Fluorine is in many toothpastes.', 'wiki-toothpaste'),
       clue: [line('[F] for fight.'), fact('It helps to fight holes in teeth.', 'harvard-f')],
@@ -257,7 +257,7 @@ const pack: PackContent = {
       needs: fizzers,
       prompt: 'Which ones are fizzers?',
       trays: ['Fizzer', 'Not a fizzer'],
-      members: [Na, 'pt.K'],
+      members: [Na, 'pt.K', 'pt.Li'],
       isYes: '{item} is a fizzer.',
       isNo: '{item} is not a fizzer.',
     },
@@ -329,7 +329,7 @@ const pack: PackContent = {
       right: fact('Sodium and chlorine join up. Now they are salt!', 'rsc-na'),
       wrong: fact('Salt is sodium and chlorine, joined up.', 'rsc-na'),
       // Each of these can also join with sodium or chlorine and make a different kind of salt.
-      fits: ['pt.K', 'pt.Ca', Mg, I, F, 'pt.Li', 'pt.Al', 'pt.Fe', 'pt.Ti', 'pt.Cr', 'pt.Ni', 'pt.Cu', 'pt.Ag', 'pt.Sn', 'pt.Pt', 'pt.Au'],
+      fits: ['pt.K', 'pt.Ca', Mg, I, F, 'pt.Li', 'pt.Al', 'pt.Fe', 'pt.Ti', 'pt.Cr', 'pt.Ni', 'pt.Cu', 'pt.Ag', 'pt.Sn', 'pt.Pt', 'pt.Au', 'pt.Co', 'pt.Zn', 'pt.Pb', 'pt.Si'],
     },
   ],
 

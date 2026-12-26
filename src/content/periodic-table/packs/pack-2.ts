@@ -7,7 +7,7 @@ const C = 'pt.C', P = 'pt.P', S = 'pt.S', K = 'pt.K', Ca = 'pt.Ca'
 const metal = 'pt.idea.metal'
 
 /** Living things and food hold all of these, so none of them can be a wrong answer beside another. */
-const LIVING = ['pt.H', 'pt.N', 'pt.O', C, P, S, K, Ca, 'pt.Na', 'pt.Cl', 'pt.Mg', 'pt.I', 'pt.F', 'pt.Fe', 'pt.Cu']
+const LIVING = ['pt.H', 'pt.N', 'pt.O', C, P, S, K, Ca, 'pt.Na', 'pt.Cl', 'pt.Mg', 'pt.I', 'pt.F', 'pt.Fe', 'pt.Cu', 'pt.Zn', 'pt.Co', 'pt.Si']
 
 const pack: PackContent = {
   id: 'pt.pack-2',
@@ -26,7 +26,8 @@ const pack: PackContent = {
     {
       id: C,
       symbol: 'C',
-      pictures: [{ art: 'pencil', label: 'The black in a pencil', fits: [C] }],
+      // People call it pencil lead, so lead is never offered as a trap.
+      pictures: [{ art: 'pencil', label: 'The black in a pencil', fits: [C, 'pt.Pb'] }],
       front: fact('Carbon is in every living thing.', 'rsc-c'),
       clue: [line('Draw a [C] with carbon.')],
       lesson: {
@@ -60,7 +61,7 @@ const pack: PackContent = {
       pictures: [
         { art: 'bones', label: 'Bones and teeth', fits: LIVING },
         // Neon signs and sodium street lights glow in the dark too.
-        { art: 'glow', label: 'A glow in the dark', fits: [P, 'pt.Ne', 'pt.Na'] },
+        { art: 'glow', label: 'A glow in the dark', fits: [P, 'pt.Ne', 'pt.Na', 'pt.Zn'] },
       ],
       front: fact('Phosphorus is in your bones and teeth.', 'rsc-p'),
       clue: [line('[P] for pearly teeth.'), fact('Teeth have phosphorus in them.', 'rsc-p')],
@@ -130,7 +131,7 @@ const pack: PackContent = {
       symbol: 'K',
       pictures: [
         { art: 'banana', label: 'Bananas', fits: LIVING },
-        { art: 'soft-metal', label: 'A soft, silvery metal', fits: [K, Ca, 'pt.Na', 'pt.Mg', 'pt.Al', 'pt.Fe', 'pt.Ti', 'pt.Cr', 'pt.Ni', 'pt.Ag', 'pt.Sn', 'pt.Pt'] },
+        { art: 'soft-metal', label: 'A soft, silvery metal', fits: [K, Ca, 'pt.Na', 'pt.Mg', 'pt.Al', 'pt.Fe', 'pt.Ti', 'pt.Cr', 'pt.Ni', 'pt.Ag', 'pt.Sn', 'pt.Pt', 'pt.Li', 'pt.Co', 'pt.Zn', 'pt.Pb'] },
       ],
       front: fact('Potassium is in bananas.', 'harvard-k'),
       clue: [fact("Potassium's old name was kalium.", 'wiki-k'), fact("That's why it's [K].", 'wiki-k')],
@@ -225,7 +226,8 @@ const pack: PackContent = {
       needs: metal,
       prompt: 'Which ones are metals?',
       trays: ['Metal', 'Not a metal'],
-      members: [K, Ca, 'pt.Na', 'pt.Mg', 'pt.Al', 'pt.Fe', 'pt.Ti', 'pt.Cr', 'pt.Ni', 'pt.Cu', 'pt.Ag', 'pt.Sn', 'pt.Pt', 'pt.Au'],
+      members: [K, Ca, 'pt.Na', 'pt.Mg', 'pt.Al', 'pt.Fe', 'pt.Ti', 'pt.Cr', 'pt.Ni', 'pt.Cu', 'pt.Ag', 'pt.Sn', 'pt.Pt', 'pt.Au', 'pt.Li', 'pt.Co', 'pt.Zn', 'pt.Pb'],
+      neither: ['pt.Si'], // Almost a metal, so neither tray would be true.
       isYes: '{item} is a metal.',
       isNo: '{item} is not a metal.',
     },
@@ -239,7 +241,7 @@ const pack: PackContent = {
       prompt: ['This pencil needs new black inside.', 'Pick the right element.'],
       right: line('Now it can draw again!'),
       wrong: fact('The black in a pencil is carbon.', 'rsc-c'),
-      fits: [C],
+      fits: [C, 'pt.Pb'],
     },
     {
       id: 'dark',
@@ -248,7 +250,7 @@ const pack: PackContent = {
       prompt: ['This jar must glow in the dark.', 'Pick the right element.'],
       right: line('Look at it glow!'),
       wrong: fact('One kind of phosphorus glows.', 'rsc-p'),
-      fits: [P, 'pt.Ne', 'pt.Na'],
+      fits: [P, 'pt.Ne', 'pt.Na', 'pt.Zn'],
     },
     {
       id: 'crystals',
@@ -266,7 +268,7 @@ const pack: PackContent = {
       prompt: ['Bananas are known for one metal.', 'Which metal is it?'],
       right: fact('Bananas have potassium.', 'harvard-k'),
       wrong: fact('Bananas are known for potassium.', 'harvard-k'),
-      fits: [K, 'pt.Na', 'pt.Mg', 'pt.Fe'],
+      fits: [K, 'pt.Na', 'pt.Mg', 'pt.Fe', 'pt.Zn', 'pt.Cu'],
     },
     {
       id: 'skeleton',
@@ -275,7 +277,7 @@ const pack: PackContent = {
       prompt: ['A skeleton needs strong bones.', 'Which metal helps to build them?'],
       right: line('Now the bones are strong!'),
       wrong: fact('Calcium helps to build bones.', 'rsc-ca'),
-      fits: [Ca, 'pt.Mg', 'pt.Fe', 'pt.Ti'],
+      fits: [Ca, 'pt.Mg', 'pt.Fe', 'pt.Ti', 'pt.Zn', 'pt.Cu'],
     },
   ],
 

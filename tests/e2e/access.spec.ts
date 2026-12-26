@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { addChildren, enterPin, expect, finish, finishPack2, finishPack3, finishPack4, finishPack5, lesson, next, open, play, setDay, startChromium, startIodine, startMetals, startPack2, startPack3, startPack4, startPack5, startPlatinum, startThreeSteps, test } from './helpers'
+import { addChildren, enterPin, expect, finish, finishPack2, finishPack3, finishPack4, finishPack5, finishPack6, lesson, next, open, play, setDay, startChromium, startIodine, startMetals, startPack2, startPack3, startPack4, startPack5, startPack6, startPlatinum, startThreeSteps, startZinc, test } from './helpers'
 
 const problems = async (page: Page, where: string) => {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
@@ -14,6 +14,7 @@ const PLACES = [
   ['Pack 3', startPack3], ['iodine and fluorine', startIodine], ['the Pack 3 challenge', finishPack3],
   ['Pack 4', startPack4], ['chromium and nickel', startChromium], ['the Pack 4 challenge', finishPack4],
   ['Pack 5', startPack5], ['platinum and gold', startPlatinum], ['the Pack 5 challenge', finishPack5],
+  ['Pack 6', startPack6], ['zinc and lead', startZinc], ['the Pack 6 challenge', finishPack6],
 ] as const
 
 for (const [place, start] of PLACES) test(`no accessibility faults in a session: ${place}`, async ({ page, family }) => {
