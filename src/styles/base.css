@@ -93,6 +93,8 @@ svg { display: block; }
 }
 .tile-number { justify-self: start; font: 700 .24em/1 var(--body); padding: .3em 0 0 .42em; }
 .tile-symbol { grid-row: 2; font: 700 .5em/1 var(--display); }
+/* The tail of a letter such as g must not touch the name below it. */
+.tile-symbol-tail { transform: translateY(-.09em) scale(.88); }
 .tile-name { grid-row: 3; font: 600 .165em/1 var(--body); padding-bottom: .95em; max-width: 100%; }
 .tile-name-long { font-size: .125em; letter-spacing: -.02em; padding-bottom: 1.25em; }
 .tile-mid { --size: 96px; width: 96px; --t: var(--gold); --t-edge: var(--gold-edge); }

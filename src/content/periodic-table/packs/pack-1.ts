@@ -27,7 +27,7 @@ const pack: PackContent = {
       symbol: 'H',
       pictures: [
         { art: 'sun', label: "The Sun's main fuel", fits: [H, He] },
-        { art: 'water', label: 'Part of water', fits: [H, O] },
+        { art: 'water', label: 'Part of water', fits: [H, O, 'pt.Cl'] },
       ],
       front: fact("Hydrogen is the Sun's main fuel.", 'nasa-sun'),
       clue: [line('[H] for hydro.'), fact('Hydro means water.', 'rsc-h')],
@@ -125,7 +125,8 @@ const pack: PackContent = {
     {
       id: O,
       symbol: 'O',
-      pictures: [{ art: 'swimmer', label: 'The part of air our bodies use', fits: [O] }],
+      // A pool has chlorine in it, so chlorine is left out of questions with this picture.
+      pictures: [{ art: 'swimmer', label: 'The part of air our bodies use', fits: [O, 'pt.Cl'] }],
       front: fact('Oxygen is the part of air our bodies use.', 'rsc-o'),
       clue: [line('[O] is round, like an open mouth.'), line('Breathe in!')],
       lesson: {
@@ -155,7 +156,7 @@ const pack: PackContent = {
     {
       id: Ne,
       symbol: 'Ne',
-      pictures: [{ art: 'sign', label: 'Red-orange glowing sign', fits: [Ne] }],
+      pictures: [{ art: 'sign', label: 'Red-orange glowing sign', fits: [Ne, 'pt.Na'] }],
       front: fact('Neon glows red-orange in shop signs.', 'rsc-ne'),
       clue: [line('[Ne] for new.'), fact('Neon means new.', 'rsc-ne')],
       lesson: {
@@ -309,7 +310,7 @@ const pack: PackContent = {
       prompt: ['The sign must glow red-orange.', 'Pick the right gas.'],
       right: line('The sign is glowing!'),
       wrong: fact('Neon glows red-orange.', 'rsc-ne'),
-      fits: [Ne],
+      fits: [Ne, 'pt.Na'],
     },
     {
       id: 'breathe',

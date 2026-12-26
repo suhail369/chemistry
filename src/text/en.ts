@@ -76,6 +76,8 @@ export const child = {
     listenRight: (name: string) => `This is ${name}.`,
     listenWrong: (name: string) => `This one is ${name}.`,
     sortHint: 'Drag a tile, or tap it and tap a tray.',
+    joinHint: 'Drag a tile, or tap it and tap the bowl.',
+    bowl: 'The bowl',
     protonCount: (n: number) => `${n} ${n === 1 ? 'proton' : 'protons'}`,
   },
 

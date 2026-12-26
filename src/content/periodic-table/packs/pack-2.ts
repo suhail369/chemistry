@@ -7,7 +7,7 @@ const C = 'pt.C', P = 'pt.P', S = 'pt.S', K = 'pt.K', Ca = 'pt.Ca'
 const metal = 'pt.idea.metal'
 
 /** Living things and food hold all of these, so none of them can be a wrong answer beside another. */
-const LIVING = ['pt.H', 'pt.N', 'pt.O', C, P, S, K, Ca]
+const LIVING = ['pt.H', 'pt.N', 'pt.O', C, P, S, K, Ca, 'pt.Na', 'pt.Cl', 'pt.Mg', 'pt.I', 'pt.F']
 
 const pack: PackContent = {
   id: 'pt.pack-2',
@@ -59,8 +59,8 @@ const pack: PackContent = {
       symbol: 'P',
       pictures: [
         { art: 'bones', label: 'Bones and teeth', fits: LIVING },
-        // A neon sign glows in the dark too.
-        { art: 'glow', label: 'A glow in the dark', fits: [P, 'pt.Ne'] },
+        // Neon signs and sodium street lights glow in the dark too.
+        { art: 'glow', label: 'A glow in the dark', fits: [P, 'pt.Ne', 'pt.Na'] },
       ],
       front: fact('Phosphorus is in your bones and teeth.', 'rsc-p'),
       clue: [line('[P] for pearly teeth.'), fact('Teeth have phosphorus in them.', 'rsc-p')],
@@ -130,7 +130,7 @@ const pack: PackContent = {
       symbol: 'K',
       pictures: [
         { art: 'banana', label: 'Bananas', fits: LIVING },
-        { art: 'soft-metal', label: 'A soft, silvery metal', fits: [K, Ca] },
+        { art: 'soft-metal', label: 'A soft, silvery metal', fits: [K, Ca, 'pt.Na', 'pt.Mg'] },
       ],
       front: fact('Potassium is in bananas.', 'harvard-k'),
       clue: [fact("Potassium's old name was kalium.", 'wiki-k'), fact("That's why it's [K].", 'wiki-k')],
@@ -225,7 +225,7 @@ const pack: PackContent = {
       needs: metal,
       prompt: 'Which ones are metals?',
       trays: ['Metal', 'Not a metal'],
-      members: [K, Ca],
+      members: [K, Ca, 'pt.Na', 'pt.Mg'],
       isYes: '{item} is a metal.',
       isNo: '{item} is not a metal.',
     },
@@ -248,7 +248,7 @@ const pack: PackContent = {
       prompt: ['This jar must glow in the dark.', 'Pick the right element.'],
       right: line('Look at it glow!'),
       wrong: fact('One kind of phosphorus glows.', 'rsc-p'),
-      fits: [P, 'pt.Ne'],
+      fits: [P, 'pt.Ne', 'pt.Na'],
     },
     {
       id: 'crystals',
@@ -266,7 +266,7 @@ const pack: PackContent = {
       prompt: ['Bananas are known for one metal.', 'Which metal is it?'],
       right: fact('Bananas have potassium.', 'harvard-k'),
       wrong: fact('Bananas are known for potassium.', 'harvard-k'),
-      fits: [K],
+      fits: [K, 'pt.Na', 'pt.Mg'],
     },
     {
       id: 'skeleton',
@@ -275,7 +275,7 @@ const pack: PackContent = {
       prompt: ['A skeleton needs strong bones.', 'Which metal helps to build them?'],
       right: line('Now the bones are strong!'),
       wrong: fact('Calcium helps to build bones.', 'rsc-ca'),
-      fits: [Ca],
+      fits: [Ca, 'pt.Mg'],
     },
   ],
 

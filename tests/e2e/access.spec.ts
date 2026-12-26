@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { addChildren, enterPin, expect, finish, finishPack2, lesson, next, open, play, startMetals, startPack2, test } from './helpers'
+import { addChildren, enterPin, expect, finish, finishPack2, finishPack3, lesson, next, open, play, startIodine, startMetals, startPack2, startPack3, test } from './helpers'
 
 const problems = async (page: Page, where: string) => {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
@@ -9,7 +9,10 @@ const problems = async (page: Page, where: string) => {
 const still = (page: Page) => page.emulateMedia({ reducedMotion: 'reduce' })
 
 /** Where a child can be. Each is a separate test, so they run side by side. */
-const PLACES = [['Pack 1', async () => {}], ['Pack 2', startPack2], ['the metals', startMetals], ['the Pack 2 challenge', finishPack2]] as const
+const PLACES = [
+  ['Pack 1', async () => {}], ['Pack 2', startPack2], ['the metals', startMetals], ['the Pack 2 challenge', finishPack2],
+  ['Pack 3', startPack3], ['iodine and fluorine', startIodine], ['the Pack 3 challenge', finishPack3],
+] as const
 
 for (const [place, start] of PLACES) test(`no accessibility faults in a session: ${place}`, async ({ page, family }) => {
   await still(page)
