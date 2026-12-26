@@ -17,6 +17,8 @@ Phase 1 covers the periodic table. A child who finishes it should still know 30 
 
 **Phase 2, "Inside the atom", is built.** The approved plan is in [docs/phase-2-plan.md](docs/phase-2-plan.md). Its four packs cover what is in the nucleus, what is outside it, how electrons sit in shells, and why the families act as they do. They bring three new tasks (building an atom to order, finding the mistake in one, and filling the shells), and an atom workshop to explore. All four are live. A child sees none of it until a parent opens Phase 2 for them, under Parent, Children, Edit. Its lessons begin after the last pack of Phase 1.
 
+**Phase 3, "Particles and states", is planned and not built.** The plan is in [docs/phase-3-plan.md](docs/phase-3-plan.md). Building waits until both children have tried the first two packs of Phase 2.
+
 ## Try it on this computer
 
 This uses a pretend database. It needs no Firebase account and never touches real data.
