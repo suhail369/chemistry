@@ -138,6 +138,7 @@ Tell me if any of these is wrong. Otherwise I will build them this way.
 
 - **Spelling follows IUPAC:** aluminium, sulfur, caesium. PubChem uses "aluminum".
 - **Metalloids follow PubChem:** boron, silicon, germanium, arsenic, antimony, tellurium and polonium. Children see them as “in between”. Silicon is the only starter among them, so it never appears in metal sorting.
+- **Family colours came forward from Checkpoint 3.** The table now shows families by colour from the first day, with pale tiles for elements not met yet. “Metal or not” and “Solid, liquid or gas” stay in Checkpoint 3.
 - **Voice:** Indian English if the device has it, otherwise British English. Only voices stored on the device are used, so reading aloud works offline.
 
 **How it is built**

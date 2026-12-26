@@ -81,7 +81,7 @@ export function HomePage() {
           <span className="drawer-label">{child.letsGo}<Icon name="next" /></span>
         </Link>
         <Link className="drawer" to="/periodic-table">
-          <span className="drawer-face"><span className="mini-table">{ELEMENTS.map((e) => <i key={e.symbol} className={progress[e.id] ? 'is-met' : ''} style={{ gridRow: e.row, gridColumn: e.col }} />)}</span></span>
+          <span className="drawer-face"><span className="mini-table">{ELEMENTS.map((e) => <i key={e.symbol} className={`family-${e.family ?? 'unknown'}${progress[e.id] ? ' is-met' : ''}`} style={{ gridRow: e.row, gridColumn: e.col }} />)}</span></span>
           <span className="drawer-label">{child.explore}</span>
         </Link>
       </main>

@@ -25,6 +25,12 @@ function place(n) {
   return { row, col: i - 13 }
 }
 
+// PubChem's groups, under the simple names the children see. Hydrogen is not a fizzer.
+const FAMILY = {
+  'Alkali metal': 'fizzers', 'Alkaline earth metal': 'earth', 'Transition metal': 'middle', 'Post-transition metal': 'other', Metalloid: 'almost',
+  Nonmetal: 'nonmetals', Halogen: 'grabbers', 'Noble gas': 'loners', Lanthanide: 'top', Actinide: 'bottom',
+}
+
 const KIND = { Nonmetal: 'nonmetal', 'Noble gas': 'nonmetal', Halogen: 'nonmetal', Metalloid: 'between' }
 
 const elements = parse(readFileSync('data-sources/pubchem-periodic-table.csv', 'utf8')).map((r) => {
@@ -35,6 +41,7 @@ const elements = parse(readFileSync('data-sources/pubchem-periodic-table.csv', '
     symbol: r.Symbol,
     name: IUPAC_NAMES[r.Symbol] ?? r.Name,
     ...place(number),
+    family: number > 103 ? null : FAMILY[r.GroupBlock], // Too few atoms of these were ever made to be sure how they act.
     kind: unknown ? null : (KIND[r.GroupBlock] ?? 'metal'),
     state: unknown ? null : r.StandardState.toLowerCase(),
   }

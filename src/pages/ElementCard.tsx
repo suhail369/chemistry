@@ -49,6 +49,7 @@ export function ElementCard() {
   const content = contentOf(id)
   const known = content && wasMet
   const stage = stageOf(player.progress[id])
+  const family = child.table.family[element.family ?? 'unknown']
   const tricks = player.child.tricks[id] ?? []
   const close = () => go('/periodic-table')
   const toggleTrick = (name: string) => {
@@ -69,6 +70,7 @@ export function ElementCard() {
               <span className="card-name">{element.name}</span>
             </div>
             <Say lines={content ? [content.front.text] : plainLines(element)} also={[`${element.name}.`]} />
+            <p className={`card-family family-${element.family ?? 'unknown'}`}><i aria-hidden="true" />{family.name}{family.real && <small> {family.real}</small>}</p>
             <p className="card-stage"><Specimen stage={stage} />{child.table.stage[stage]}</p>
             {known && <button type="button" className="go go-plain" aria-expanded={more} onClick={() => setMore(!more)}>{more ? child.card.tellLess : child.card.tellMore}</button>}
           </div>
