@@ -15,7 +15,7 @@ Phase 1 covers the periodic table. A child who finishes it should still know 30 
 
 **Phase 1 is complete.** Its design is in [docs/checkpoint-1-plan.md](docs/checkpoint-1-plan.md).
 
-**Phase 2, "Inside the atom", is planned but not built.** The approved plan is in [docs/phase-2-plan.md](docs/phase-2-plan.md). Building starts once both children meet the Phase 1 measure: at least 80% right on first answers about elements not seen for 16 days or more.
+**Phase 2, "Inside the atom", has begun.** The approved plan is in [docs/phase-2-plan.md](docs/phase-2-plan.md). Only its groundwork is built: the site skips anything it does not know, and it can hold a second phase. Children see no change. A child will start Phase 2 only when a parent opens it for them.
 
 ## Try it on this computer
 
@@ -184,7 +184,7 @@ Every device asks for the new PIN within about an hour.
 | `src/text` | All interface wording |
 | `src/pages`, `src/ui`, `src/art` | Screens, shared parts, illustrations |
 
-To add a pack, add one file to `src/content/periodic-table/packs`, and its drawings and Pack Challenge picture to `src/art`. The tests name anything that is missing. To add a phase, add its content beside `periodic-table` and reuse the tasks. The session, Home and parent pages must also be changed, because today they use only the Phase 1 packs.
+To add a pack, add one file to `src/content/periodic-table/packs`, and its drawings and Pack Challenge picture to `src/art`. The tests name anything that is missing. To add a phase, add its content beside `periodic-table` and reuse the tasks. Add its name to `LATER_PHASES` in `src/data/records.ts` and to `firestore.rules`, and the start of its item names to `PHASE_OF` in `src/engine/schedule.ts`. The session, Home and parent pages then use the packs of every phase that is open for that child. Lessons and pages still expect Phase 1 content, so a new kind of lesson needs its own work.
 
 | Command | What it checks |
 |---|---|

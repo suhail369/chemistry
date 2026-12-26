@@ -3,10 +3,10 @@ import { Link, useNavigate } from 'react-router'
 import { Icon, Picture } from '../art/icons'
 import { Scene, StoryPicture } from '../art/scenes'
 import { useFamily, usePlayer } from '../app/context'
-import { contentOf, ELEMENTS, OUTLINES, PACKS } from '../content'
+import { contentOf, ELEMENTS } from '../content'
 import { today } from '../data/clock'
 import { enterPin } from '../data/pin'
-import { planSession } from '../engine/planner'
+import { openPack, planSession } from '../engine/planner'
 import { child, parent } from '../text/en'
 import { blankChild, ChildForm } from '../ui/ChildForm'
 import { PinPad } from '../ui/PinPad'
@@ -68,10 +68,10 @@ export function PlayersPage({ onPick }: { onPick: (id: string) => void }) {
 
 /** Shows what comes next, so the picture is new each day. */
 export function HomePage() {
-  const { child: me, progress, passed, sessions } = usePlayer()
-  const plan = planSession({ today: today(), progress, sessions, packs: OUTLINES, passed, ...me.settings })
+  const { child: me, progress, passed, sessions, packs } = usePlayer()
+  const plan = planSession({ today: today(), progress, sessions, packs, passed, ...me.settings })
   const upNext = plan.learn.find(contentOf) ?? plan.remember.find(contentOf)
-  const story = (PACKS.find((p) => !passed.includes(p.id)) ?? PACKS.at(-1)!).story
+  const { story } = openPack(packs, passed) ?? packs.at(-1)!
   return (
     <div className="page">
       <TopBar home={false} />

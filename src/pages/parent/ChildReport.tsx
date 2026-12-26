@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Navigate, useParams } from 'react-router'
 import { useFamily } from '../../app/context'
 import { Picture, Specimen } from '../../art/icons'
-import { contentOf, ELEMENTS, getElement, nameOf, OUTLINES, PACKS } from '../../content'
+import { contentOf, ELEMENTS, getElement, nameOf } from '../../content'
+import type { PackContent } from '../../content/types'
 import type { Child } from '../../data/records'
 import { challengeReady, coreOf } from '../../engine/planner'
 import { activity, ENOUGH_ANSWERS, GOAL, needsHelp, sticking, type Played } from '../../engine/report'
@@ -31,11 +32,11 @@ function ChildReport({ child }: { child: Child }) {
       {!report ? <p>{t.loading}</p> : (
         <>
           <p className="next-step"><strong>{t.next}:</strong> {nextSentence(child, report.overview.next)}</p>
-          <Sticking {...sticking(report.sessions, OUTLINES)} />
+          <Sticking {...sticking(report.sessions, report.packs)} />
           <Progress child={child} report={report} />
-          <Help hard={needsHelp(OUTLINES, report.progress)} />
-          <AskAloud known={report.progress} />
-          <Activity played={activity(report.sessions, OUTLINES)} />
+          <Help hard={needsHelp(report.packs, report.progress)} />
+          <AskAloud packs={report.packs} known={report.progress} />
+          <Activity packs={report.packs} played={activity(report.sessions, report.packs)} />
         </>
       )}
     </>
@@ -55,8 +56,8 @@ function Sticking({ right, total, enough, share }: ReturnType<typeof sticking>) 
 }
 
 function Progress({ child, report }: { child: Child; report: NonNullable<ReturnType<typeof useReport>> }) {
-  const { progress, passed, overview: { stages }, day } = report
-  const left = OUTLINES.flatMap(coreOf).length - stages.learning - stages.strong - stages.longTerm
+  const { progress, passed, packs, overview: { stages }, day } = report
+  const left = packs.flatMap(coreOf).length - stages.learning - stages.strong - stages.longTerm
   return (
     <section className="plain-card">
       <h2>{t.progress}</h2>
@@ -68,7 +69,7 @@ function Progress({ child, report }: { child: Child; report: NonNullable<ReturnT
       </div>
       <ul className="tray-key" aria-hidden="true">{(['new', 'learning', 'strong', 'longTerm'] as const).map((s) => <li key={s}><Specimen stage={s} />{STAGE[s]}</li>)}<li><i />{t.notInPacks}</li></ul>
       <ol className="packs">
-        {PACKS.map((p, i) => {
+        {packs.map((p, i) => {
           const met = coreOf(p).filter((id) => progress[id]).length
           const state = passed.includes(p.id) ? t.packDone : challengeReady(p, progress, day) ? t.packReady : met ? t.packMet(met, coreOf(p).length) : t.packNew
           return (
@@ -93,8 +94,8 @@ function Help({ hard }: { hard: ReturnType<typeof needsHelp> }) {
   )
 }
 
-function AskAloud({ known }: { known: Record<ItemId, unknown> }) {
-  const ideas = PACKS.flatMap((p) => p.ideas).filter((i) => known[i.id])
+function AskAloud({ packs, known }: { packs: PackContent[]; known: Record<ItemId, unknown> }) {
+  const ideas = packs.flatMap((p) => p.ideas).filter((i) => known[i.id])
   return (
     <section className="plain-card">
       <h2>{t.askAloud}</h2>
@@ -104,12 +105,12 @@ function AskAloud({ known }: { known: Record<ItemId, unknown> }) {
   )
 }
 
-function Activity({ played }: { played: Played[] }) {
+function Activity({ packs, played }: { packs: PackContent[]; played: Played[] }) {
   const [all, setAll] = useState(false)
   const list = useRef<HTMLUListElement>(null)
   // The button goes away, so the keyboard moves to the first session it added.
   useEffect(() => { if (all) (list.current?.children[FIRST_SHOWN] as HTMLElement | undefined)?.focus() }, [all])
-  const number = (pack: string) => PACKS.findIndex((p) => p.id === pack) + 1
+  const number = (pack: string) => packs.findIndex((p) => p.id === pack) + 1
   return (
     <section className="plain-card">
       <h2>{t.activity}</h2>

@@ -1,4 +1,4 @@
-import { addChildren, answer, enterPin, expect, finish, finishPack2, finishPack3, finishPack4, finishPack5, finishPack6, lesson, next, open, play, saved, setDay, startPack2, test } from './helpers'
+import { addChildren, addSession, answer, childDoc, enterPin, expect, finish, finishPack2, finishPack3, finishPack4, finishPack5, finishPack6, lesson, next, open, openParent, play, saved, setChild, setDay, startPack2, test } from './helpers'
 
 test('the PIN opens the site once, then the parent adds two children', async ({ page }) => {
   await page.goto('/')
@@ -293,6 +293,41 @@ test('two devices on the same day both count', async ({ page, browser, family })
   await expect(second.getByText('All done for today.')).toBeVisible() // The second device knows what the first one did.
   expect(await saved(family, 'asha', 'progress')).toHaveLength(6)
   await other.close()
+})
+
+test('a device with an older site skips what a newer one has taught, and loses none of it', async ({ page, family }) => {
+  const faults: string[] = []
+  page.on('pageerror', (e) => faults.push(e.message))
+  const newer = ['in.not-here-1', 'in.not-here-2', 'in.not-here-3']
+  await addChildren(family, 'Asha')
+  await setChild(family, 'asha', { settings: { autoRead: false, newPerDay: 3, phases: ['inside-the-atom'] } })
+  await addSession(family, 'asha', 'old', 9, (day, at) => ({ learned: ['pt.idea.atoms', 'pt.H', ...newer].map((item, i) => ({ item, day, at: at + i })) }))
+  const missed = (day: string, at: number) => newer.map((item, i) => ({ item, task: 'not-here', step: 'remember', box: 1, right: false, chose: newer[(i + 1) % 3], daysSinceSeen: 1, day, at: at + i }))
+  for (const n of [4, 3, 2]) await addSession(family, 'asha', `new-${n}`, n, (day, at) => ({ phase: 'inside-the-atom', answers: missed(day, at), challenge: { pack: 'in.pack-1', right: 8, total: 8, passed: true, at: at + 9 } }))
+
+  await open(page)
+  await play(page, 'Asha')
+  await finish(page)
+  await expect.poll(async () => (await saved(family, 'asha', 'sessions')).filter((s) => s.completed).length).toBe(5)
+  const mine = (await saved(family, 'asha', 'sessions')).find((s) => s.id !== 'old' && !s.id.startsWith('new-'))
+  expect(mine.answers.length).toBeGreaterThan(4)
+  expect([...mine.answers, ...mine.learned].filter((a: { item: string }) => a.item.startsWith('in.'))).toEqual([])
+  const kept = (await saved(family, 'asha', 'progress')).filter((p) => p.item.startsWith('in.'))
+  expect(kept.map((p) => [p.item, p.phase, p.timesMissed]).sort()).toEqual(newer.map((i) => [i, 'inside-the-atom', 3]))
+
+  await page.goto('/')
+  await openParent(page)
+  await expect(page.locator('.next-step')).not.toContainText('not-here')
+  await page.getByRole('link', { name: 'See details for Asha' }).click()
+  await expect(page.getByRole('heading', { name: 'Activity' })).toBeVisible()
+  await expect(page.locator('main')).not.toContainText('not-here')
+  await expect(page.locator('.plain-card').filter({ has: page.getByRole('heading', { name: 'Activity' }) })).not.toContainText('hallenge')
+  await page.getByRole('link', { name: 'Children', exact: true }).click()
+  await page.getByRole('link', { name: 'Edit Asha' }).click()
+  await page.getByRole('button', { name: '2', exact: true }).click()
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect.poll(() => childDoc(family, 'asha')).toMatchObject({ settings: { newPerDay: 2, phases: ['inside-the-atom'] } })
+  expect(faults).toEqual([])
 })
 
 test('a session finishes without internet and is saved when it comes back', async ({ page, context, family }) => {

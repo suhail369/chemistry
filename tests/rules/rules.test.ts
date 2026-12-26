@@ -102,6 +102,12 @@ describe('the family itself', () => {
     await assertFails(setDoc(doc(db, 'families/one/children/ghost/progress/pt.He'), progress))
     await assertFails(setDoc(doc(db, 'families/one/children/ghost/sessions/s1'), session()))
   })
+  it('can open a later phase, but only one this site has', async () => {
+    const db = as('parent-one')
+    const save = (phases: unknown) => setDoc(doc(db, CHILD), { ...child, settings: { ...child.settings, phases } })
+    for (const phases of [[], ['inside-the-atom'], []]) await assertSucceeds(save(phases))
+    for (const phases of [['something-else'], ['inside-the-atom', 'inside-the-atom'], ['inside-the-atom', 7], 'inside-the-atom', { a: 'inside-the-atom' }, null, true]) await assertFails(save(phases))
+  })
   it('can set a starting point', async () => {
     const db = as('parent-one')
     await assertSucceeds(setDoc(doc(db, CHILD), { ...child, resetAt: 0, deleting: false, settings: { ...child.settings, tryFirst: true } }))

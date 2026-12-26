@@ -1,5 +1,5 @@
 import { addDays, daysBetween, type Day } from './calendar'
-import { challengeReady, coreOf, type PackOutline } from './planner'
+import { allOf, challengeReady, coreOf, type PackOutline } from './planner'
 import { stageOf } from './schedule'
 import type { Answer, ChallengeResult, ItemId, ProgressMap, Session, Stage } from './types'
 
@@ -20,12 +20,13 @@ export interface Overview {
 
 const plays = (sessions: Session[]) => sessions.filter((s) => s.kind === 'play')
 
-function mostMixedUp(sessions: Session[], today: Day): [ItemId, ItemId] | null {
+function mostMixedUp(sessions: Session[], packs: PackOutline[], today: Day): [ItemId, ItemId] | null {
+  const known = new Set(packs.flatMap(allOf))
   const counts = new Map<string, number>()
   const since = addDays(today, -14)
   for (const a of sessions.flatMap((s) => s.answers)) {
     // Mixing things up before any lesson says nothing about remembering.
-    if (a.right || a.step === 'practice' || a.step === 'try' || !a.chose || a.chose === a.item || a.day < since) continue
+    if (a.right || a.step === 'practice' || a.step === 'try' || !a.chose || a.chose === a.item || a.day < since || !known.has(a.item) || !known.has(a.chose)) continue
     const key = [a.item, a.chose].sort().join('|')
     counts.set(key, (counts.get(key) ?? 0) + 1)
   }
@@ -53,7 +54,7 @@ export function overview(input: { sessions: Session[]; progress: ProgressMap; pa
     if (stage !== 'new') stages[stage] += 1
   }
 
-  const mixing = mostMixedUp(input.sessions, today)
+  const mixing = mostMixedUp(input.sessions, input.packs, today)
   const [missed] = needsHelp(input.packs, progress)
   const away = lastPlayed ? daysBetween(lastPlayed, today) : 0
   const next: NextStep = !lastPlayed ? { kind: 'start' }
@@ -115,7 +116,7 @@ export function activity(sessions: Session[], packs: PackOutline[]): Played[] {
     const tasks = tasksOf(s.answers)
     const learned = s.learned.filter((m) => core.has(m.item))
     return {
-      id: s.id, day: s.localDay, minutes: Math.round(s.activeSeconds / 60), completed: s.completed, challenge: s.challenge,
+      id: s.id, day: s.localDay, minutes: Math.round(s.activeSeconds / 60), completed: s.completed, challenge: packs.some((p) => p.id === s.challenge?.pack) ? s.challenge : null,
       learned: learned.filter((m) => !m.box).map((m) => m.item), knew: learned.filter((m) => m.box).map((m) => m.item),
       right: tasks.filter((t) => t.every((a) => a.right)).length, total: tasks.length, tried: s.answers.some((a) => a.step === 'try'),
     }

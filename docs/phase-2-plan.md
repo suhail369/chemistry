@@ -2,7 +2,7 @@
 
 **Inside the atom.** The big question is “What is inside an atom?”
 
-This plan was approved on 26 December 2026, with every recommendation. Nothing in it is built, and the children see no sign of it. Building waits until both children meet the Phase 1 measure ([Decision 1](#decision-1-when-does-building-start)).
+This plan was approved on 26 December 2026, with every recommendation. Building began the same day, earlier than first decided ([Decision 1](#decision-1-when-does-building-start)). Only the groundwork is built, and the children see no sign of it.
 
 This repository is public, so the children appear here as Child 1 and Child 2.
 
@@ -43,7 +43,9 @@ I ran the site's own review schedule for a pretend child who gets 85% right. "Re
 
 These are longer than the figures in the Phase 1 plan. That plan assumed every Pack Challenge is passed first time, and it did not wait for all six packs.
 
-**Decided:** keep the rule, and build when both children are ready. Watching them until then will show what to change here.
+**Decided at first:** keep the rule, and build when both children are ready.
+
+**Changed on 26 December 2026:** building starts now. The measure still guides when a parent opens Phase 2 for a child, because a child does best with Phase 1 firmly learned. Watching the children may still change what is built here.
 
 ### Decision 2: build all of it at once, or half first?
 
@@ -358,11 +360,9 @@ I stop at each one and wait for your approval.
 | Checkpoint | What it delivers |
 |---|---|
 | 1. Plan | This document. Approved. |
-| 2. Groundwork | The site skips what it does not know, and can hold a second phase. Nothing looks different. Published first. |
+| 2. Groundwork | The site skips what it does not know, and can hold a second phase. Nothing looks different. Published first. Built. |
 | 3. Packs 1 and 2 | The middle and the outside, two new tasks, the workshop page, and the parent settings. **You watch both children use it.** |
 | 4. Packs 3 and 4 | Shells and the family secret, the third new task, and the full checks |
-
-Checkpoint 2 also waits for the Phase 1 measure.
 
 ---
 

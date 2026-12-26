@@ -28,15 +28,23 @@ describe("a copy of one child's data", () => {
     const broken = (change: (f: any) => void) => { const f = JSON.parse(JSON.stringify(file())); change(f); return JSON.stringify(f) }
     const bad = ['', 'hello', 'null', '[]', '{}',
       broken((f) => { f.app = 'other' }), broken((f) => { f.fileVersion = 2 }), broken((f) => { f.sessions = {} }), broken((f) => { f.child.name = 7 }),
-      broken((f) => { f.child.id = 'a/b' }), broken((f) => { f.child.settings.newPerDay = 9 }), broken((f) => { f.sessions[0].id = 'a/b' }),
+      broken((f) => { f.child.id = 'a/b' }), broken((f) => { f.child.settings.newPerDay = 9 }), broken((f) => { f.child.settings.phases = 'all' }), broken((f) => { f.sessions[0].id = 'a/b' }),
       broken((f) => { delete f.sessions[1].start }), broken((f) => { f.sessions[0].answers[0].right = 'yes' }), broken((f) => { f.sessions[0].learned[0].day = 'today' }),
       broken((f) => { f.sessions[0].learned[1].box = 5 }), broken((f) => { f.sessions[0].schemaVersion = 99 })]
     for (const text of bad) expect(() => readFile(text), text.slice(0, 60)).toThrow()
+  })
+  it('remembers which phases were opened, and still reads a copy made before there were any', () => {
+    const opened = { ...file(), child: { ...child, settings: { ...child.settings, phases: ['inside-the-atom'] } } }
+    expect(readFile(JSON.stringify(opened))).toEqual(opened)
+    const old = JSON.parse(JSON.stringify(file()))
+    delete old.child.settings.phases
+    expect(readFile(JSON.stringify(old)).child.settings.phases).toEqual([])
   })
   it('drops parts it does not know, so nothing extra is ever stored', () => {
     const f = JSON.parse(JSON.stringify(file()))
     f.sessions[0].answers[0].extra = 'x'
     f.child.settings.extra = 'x'
+    f.child.settings.phases = ['something-newer']
     expect(readFile(JSON.stringify(f))).toEqual(file())
   })
 })
