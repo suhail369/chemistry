@@ -1,0 +1,195 @@
+import { describe, expect, it } from 'vitest'
+import { addDays, daysBetween, localDay, type Day } from './calendar'
+import { challengeReady, endingFor, nextToLearn, planSession, type PackOutline } from './planner'
+import { overview } from './report'
+import { dueItems, isWaiting, passedPacks, rebuild, stageOf } from './schedule'
+import type { Answer, Session, Step } from './types'
+
+const D0: Day = '2026-12-26'
+let clock = 0
+let ids = 0
+const session = (day: Day, part: Partial<Session> = {}): Session => ({
+  schemaVersion: 1, id: `s${ids++}`, phase: 'periodic-table', kind: 'play', deviceId: 'a', localDay: day,
+  start: 0, end: 0, activeSeconds: 0, completed: true, learned: [], seen: [], answers: [], challenge: null, ...part,
+})
+const learned = (day: Day, ...items: string[]) => session(day, { learned: items.map((item) => ({ item, day, at: clock++ })) })
+const ans = (day: Day, item: string, right: boolean, step: Step = 'remember', chose: string | null = null): Answer =>
+  ({ item, task: 'choose', step, box: 0, right, chose, daysSinceSeen: null, day, at: clock++ })
+const answered = (day: Day, ...answers: Answer[]) => session(day, { answers })
+
+const PACK: PackOutline = {
+  id: 'one',
+  teach: [{ before: ['i1'], item: 'A', after: ['i2'] }, { item: 'B' }, { item: 'C' }, { item: 'D' }, { item: 'E', after: ['i3'] }],
+}
+
+describe('calendar', () => {
+  it('uses the local day, not UTC', () => {
+    expect(localDay(new Date(2026, 11, 26, 0, 5))).toBe('2026-12-26')
+    expect(localDay(new Date(2026, 11, 26, 23, 55))).toBe('2026-12-26')
+  })
+  it('crosses months, years and clock changes', () => {
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01')
+    expect(addDays('2027-03-27', 2)).toBe('2027-03-29')
+    expect(daysBetween('2027-02-27', '2027-03-01')).toBe(2)
+  })
+})
+
+describe('review schedule', () => {
+  it('starts every new element in box 1, due tomorrow, whatever the same-day test says', () => {
+    const p = rebuild([learned(D0, 'A'), answered(D0, ans(D0, 'A', false, 'show'))]).A
+    expect([p.box, p.nextReview, p.timesMissed]).toEqual([1, addDays(D0, 1), 1])
+  })
+
+  it('climbs through 1, 3, 7, 16 and 35 days, then becomes long-term at 60', () => {
+    const log = [learned(D0, 'A')]
+    let day = D0
+    const gaps: number[] = []
+    for (let i = 0; i < 6; i++) {
+      const due = rebuild(log).A.nextReview
+      gaps.push(daysBetween(day, due))
+      day = due
+      log.push(answered(day, ans(day, 'A', true)))
+    }
+    expect(gaps).toEqual([1, 3, 7, 16, 35, 60])
+    const p = rebuild(log).A
+    expect([p.box, stageOf(p), daysBetween(day, p.nextReview)]).toEqual([5, 'longTerm', 60])
+  })
+
+  it('drops back to box 1 when wrong, and a same-day retry never lifts it', () => {
+    const log = [learned(D0, 'A')]
+    const d1 = addDays(D0, 1), d4 = addDays(D0, 4)
+    log.push(answered(d1, ans(d1, 'A', true)), answered(d4, ans(d4, 'A', false), ans(d4, 'A', true, 'practice')))
+    const p = rebuild(log).A
+    expect([p.box, p.nextReview]).toEqual([1, addDays(d4, 1)])
+  })
+
+  it('takes long-term away after a miss', () => {
+    const log = [learned(D0, 'A')]
+    for (let i = 0; i < 6; i++) { const d = rebuild(log).A.nextReview; log.push(answered(d, ans(d, 'A', true))) }
+    const d = rebuild(log).A.nextReview
+    log.push(answered(d, ans(d, 'A', false)))
+    expect(stageOf(rebuild(log).A)).toBe('learning')
+  })
+
+  it('does not lift boxes in a Pack Challenge, but a miss returns to box 1', () => {
+    const d1 = addDays(D0, 1)
+    const base = [learned(D0, 'A', 'B'), answered(d1, ans(d1, 'A', true), ans(d1, 'B', true))]
+    const p = rebuild([...base, answered(d1, ans(d1, 'A', true, 'challenge'), ans(d1, 'B', false, 'challenge'))])
+    expect([p.A.box, p.B.box, p.B.nextReview]).toEqual([2, 1, addDays(d1, 1)])
+  })
+
+  it('knows when an element is waiting out a long gap', () => {
+    const log = [learned(D0, 'A')]
+    for (let i = 0; i < 3; i++) { const d = rebuild(log).A.nextReview; log.push(answered(d, ans(d, 'A', true))) }
+    const p = rebuild(log).A
+    expect(p.box).toBe(4)
+    expect(isWaiting(p, addDays(p.nextReview, -1))).toBe(true)
+    expect(isWaiting(p, p.nextReview)).toBe(false)
+  })
+
+  it('counts opening a card as seeing the element, without moving its review', () => {
+    const d = addDays(D0, 1)
+    const before = learned(D0, 'A')
+    const p = rebuild([before, session(d, { kind: 'explore', seen: [{ item: 'A', day: d, at: clock++ }] })]).A
+    expect([p.lastSeen, p.nextReview]).toEqual([d, addDays(D0, 1)])
+  })
+})
+
+describe('two devices', () => {
+  const d1 = addDays(D0, 1)
+  it('moves an element up once when both devices review it on the same day', () => {
+    const p = rebuild([learned(D0, 'A'), answered(d1, ans(d1, 'A', true)), answered(d1, ans(d1, 'A', true))]).A
+    expect([p.box, p.answersApplied]).toEqual([2, 2])
+  })
+  it('gives the same result in any order, and ignores a session delivered twice', () => {
+    const log = [learned(D0, 'A', 'B'), answered(d1, ans(d1, 'A', true), ans(d1, 'B', false)), answered(d1, ans(d1, 'B', true, 'practice'))]
+    expect(rebuild([...log].reverse())).toEqual(rebuild(log))
+    expect(rebuild([...log, log[1]])).toEqual(rebuild(log))
+  })
+  it('keeps the first lesson when both devices teach the same element', () => {
+    const p = rebuild([learned(D0, 'A'), answered(d1, ans(d1, 'A', true)), learned(d1, 'A')]).A
+    expect(p.box).toBe(2)
+  })
+})
+
+describe('planning a session', () => {
+  const plan = (sessions: Session[], today: Day, newPerDay = 3) =>
+    planSession({ today, sessions, progress: rebuild(sessions), packs: [PACK], passed: passedPacks(sessions), newPerDay })
+
+  it('skips Remember on day 1 and brings the big ideas along', () => {
+    expect(plan([], D0)).toEqual({ remember: [], learn: ['i1', 'A', 'i2', 'B', 'C'] })
+    expect(plan([], D0, 1).learn).toEqual(['i1', 'A', 'i2'])
+  })
+  it('limits new elements by day, not by session', () => {
+    expect(plan([learned(D0, 'i1', 'A', 'i2', 'B', 'C')], D0).learn).toEqual([])
+    expect(plan([learned(D0, 'i1', 'A', 'i2')], D0).learn).toEqual(['B', 'C'])
+  })
+  it('picks up an idea that was cut off when the tab closed', () => {
+    const progress = rebuild([learned(D0, 'i1', 'A', 'i2', 'B', 'C', 'D', 'E')])
+    expect(nextToLearn(PACK, progress, 0)).toEqual(['i3'])
+  })
+  it('adds nothing new when more than 6 reviews are due', () => {
+    const many = learned(D0, 'i1', 'A', 'i2', 'B', 'x1', 'x2', 'x3')
+    const p = plan([many], addDays(D0, 1))
+    expect(p.remember).toHaveLength(6)
+    expect(p.learn).toEqual([])
+  })
+  it('asks missed elements first, then the most overdue', () => {
+    const late = addDays(D0, 5)
+    const log = [learned(D0, 'A', 'B', 'C'), answered(D0, ans(D0, 'C', false, 'show')), learned(addDays(D0, 2), 'D')]
+    expect(dueItems(rebuild(log), late)).toEqual(['C', 'A', 'B', 'D'])
+  })
+  it('just carries on after a long absence', () => {
+    const log = [learned(D0, 'A', 'B')]
+    const back = addDays(D0, 90)
+    expect(plan(log, back).remember).toEqual(['A', 'B'])
+    log.push(answered(back, ans(back, 'A', true)))
+    expect(rebuild(log).A.nextReview).toBe(addDays(back, 3))
+  })
+  it('opens the challenge only when all five were remembered on a later day', () => {
+    const d1 = addDays(D0, 1)
+    const all = ['A', 'B', 'C', 'D', 'E']
+    const log = [learned(D0, 'i1', 'i2', 'i3', ...all), answered(d1, ...all.slice(0, 4).map((i) => ans(d1, i, true)))]
+    expect(challengeReady(PACK, rebuild(log), d1)).toBe(false)
+    log.push(answered(d1, ans(d1, 'E', true)))
+    expect(challengeReady(PACK, rebuild(log), d1)).toBe(true)
+    expect(endingFor({ remember: ['E'], learn: [] }, PACK, rebuild(log), d1)).toBe('challenge')
+  })
+  it('waits a day before another try after a missed challenge', () => {
+    const d1 = addDays(D0, 1)
+    const all = ['A', 'B', 'C', 'D', 'E']
+    const log = [learned(D0, ...all), answered(d1, ...all.map((i) => ans(d1, i, true))), answered(d1, ans(d1, 'A', false, 'challenge'))]
+    expect(challengeReady(PACK, rebuild(log), d1)).toBe(false)
+    const d2 = addDays(d1, 1)
+    log.push(answered(d2, ans(d2, 'A', true)))
+    expect(challengeReady(PACK, rebuild(log), d2)).toBe(true)
+  })
+  it('says there is nothing left when today is done', () => {
+    expect(endingFor({ remember: [], learn: [] }, PACK, rebuild([learned(D0, 'A')]), D0)).toBe('none')
+  })
+})
+
+describe('parent overview', () => {
+  const see = (sessions: Session[], today: Day) =>
+    overview({ sessions, today, progress: rebuild(sessions), packs: [PACK], pack: PACK })
+
+  it('counts elements but not ideas, and ignores exploring as a session', () => {
+    const o = see([learned(D0, 'i1', 'A', 'B'), session(addDays(D0, 1), { kind: 'explore' })], addDays(D0, 1))
+    expect(o.stages).toEqual({ learning: 2, strong: 0, longTerm: 0 })
+    expect([o.lastPlayed, o.sessionsThisWeek]).toEqual([D0, 1])
+  })
+  it('names two elements that keep being mixed up', () => {
+    const d1 = addDays(D0, 1)
+    const o = see([learned(D0, 'A', 'B'), answered(d1, ans(d1, 'A', false, 'remember', 'B'), ans(d1, 'B', false, 'remember', 'A'))], d1)
+    expect(o.next).toEqual({ kind: 'mixing', items: ['A', 'B'] })
+  })
+  it('names an element missed three times', () => {
+    const log = [learned(D0, 'A')]
+    for (let i = 1; i <= 3; i++) { const d = addDays(D0, i); log.push(answered(d, ans(d, 'A', false))) }
+    expect(see(log, addDays(D0, 3)).next).toEqual({ kind: 'missed', item: 'A', times: 3 })
+  })
+  it('gently mentions a gap of five days', () => {
+    expect(see([learned(D0, 'A')], addDays(D0, 5)).next).toEqual({ kind: 'away', days: 5 })
+    expect(see([], D0).next).toEqual({ kind: 'start' })
+  })
+})

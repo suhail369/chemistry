@@ -1,0 +1,6 @@
+{
+  "about": "Test values for the pretend database on this computer only. Never use this PIN for the real site.",
+  "login": "family@element-tray.test",
+  "pin": "24681357",
+  "familyId": "local-family"
+}

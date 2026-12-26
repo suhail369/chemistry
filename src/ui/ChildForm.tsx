@@ -1,0 +1,51 @@
+import { useId, useState } from 'react'
+import { Picture, pictureNames } from '../art/icons'
+import { now } from '../data/clock'
+import { readChild, type Child } from '../data/records'
+import { child as words, parent } from '../text/en'
+
+export const COLOURS = ['red', 'blue', 'yellow', 'green', 'pink', 'orange'] as const
+
+/** A new child gets a colour and picture that nobody else has yet. */
+export function blankChild(others: Child[]): Child {
+  const free = <T extends string>(all: readonly T[], used: string[]) => all.find((x) => !used.includes(x)) ?? all[0]
+  return readChild(crypto.randomUUID(), {
+    createdAt: now().getTime(),
+    colour: free(COLOURS, others.map((c) => c.colour)),
+    picture: free(pictureNames, others.map((c) => c.picture)),
+  })
+}
+
+export function ChildForm({ start, onSave, onCancel }: { start: Child; onSave: (c: Child) => void; onCancel?: () => void }) {
+  const [c, setC] = useState(start)
+  const [error, setError] = useState(false)
+  const id = useId()
+  return (
+    <form className="child-form" onSubmit={(e) => {
+      e.preventDefault()
+      const name = c.name.trim()
+      if (!name) return setError(true)
+      onSave({ ...c, name })
+    }}>
+      <label htmlFor={`${id}-name`}>{parent.name}</label>
+      <input id={`${id}-name`} value={c.name} maxLength={24} autoComplete="off" aria-invalid={error} aria-describedby={`${id}-error`} onChange={(e) => { setError(false); setC({ ...c, name: e.target.value }) }} />
+      <p id={`${id}-error`} className="form-error" role="status">{error ? parent.nameMissing : ''}</p>
+
+      <fieldset><legend>{parent.colour}</legend>
+        <div className="choices">{COLOURS.map((x) => <button key={x} type="button" className={`swatch colour-${x}`} aria-pressed={c.colour === x} aria-label={words.colours[x]} onClick={() => setC({ ...c, colour: x })} />)}</div>
+      </fieldset>
+      <fieldset><legend>{parent.picture}</legend>
+        <div className="choices">{pictureNames.map((x) => <button key={x} type="button" className="pick-picture" aria-pressed={c.picture === x} aria-label={words.pictures[x as keyof typeof words.pictures]} onClick={() => setC({ ...c, picture: x })}><Picture name={x} /></button>)}</div>
+      </fieldset>
+      <fieldset><legend>{parent.newPerDay}</legend>
+        <div className="choices">{([1, 2, 3] as const).map((n) => <button key={n} type="button" className="pick-number" aria-pressed={c.settings.newPerDay === n} onClick={() => setC({ ...c, settings: { ...c.settings, newPerDay: n } })}>{n}</button>)}</div>
+      </fieldset>
+      <label className="check"><input type="checkbox" checked={c.settings.autoRead} onChange={(e) => setC({ ...c, settings: { ...c.settings, autoRead: e.target.checked } })} />{parent.autoRead}</label>
+
+      <div className="form-end">
+        <button type="submit" className="plain-main">{parent.save}</button>
+        {onCancel && <button type="button" className="plain" onClick={onCancel}>{parent.cancel}</button>}
+      </div>
+    </form>
+  )
+}

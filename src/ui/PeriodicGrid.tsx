@@ -1,0 +1,78 @@
+import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { ELEMENTS, type Element } from '../content'
+import { child } from '../text/en'
+
+interface Props {
+  /** What to draw for one element. */
+  tile: (e: Element, tabIndex: number) => ReactNode
+  label: string
+  /** Arrow keys move between the buttons, so Tab does not stop 118 times. */
+  roving?: boolean
+  startAt?: string
+  /** Sits in the empty space at the top of the table, or outside it when the table has to pan. */
+  tools?: ReactNode
+  toolsFirst?: boolean
+}
+
+/** The 18-column table. On narrow screens it pans sideways, with a small map, and tiles never shrink. */
+export function PeriodicGrid({ tile, label, roving, startAt, tools, toolsFirst }: Props) {
+  const scroller = useRef<HTMLDivElement>(null)
+  const [view, setView] = useState<{ left: number; width: number } | null>(null)
+  const [focused, setFocused] = useState(startAt ?? 'H')
+
+  useLayoutEffect(() => {
+    const el = scroller.current!
+    const measure = () => setView(el.scrollWidth > el.clientWidth + 4 ? { left: el.scrollLeft / el.scrollWidth, width: el.clientWidth / el.scrollWidth } : null)
+    measure()
+    if (startAt) el.querySelector(`[data-symbol="${startAt}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center' })
+    el.addEventListener('scroll', measure, { passive: true })
+    const watch = new ResizeObserver(measure)
+    watch.observe(el)
+    return () => { el.removeEventListener('scroll', measure); watch.disconnect() }
+  }, [startAt])
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    const step = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[e.key]
+    if (!roving || !step) return
+    e.preventDefault()
+    const from = ELEMENTS.find((x) => x.symbol === focused)!
+    const ahead = ELEMENTS.filter((x) => (step[0] ? (x.row - from.row) * step[0] > 0 : x.row === from.row && (x.col - from.col) * step[1] > 0))
+    const cost = (x: Element) => Math.abs(x.row - from.row) * (step[0] ? 20 : 1) + Math.abs(x.col - from.col)
+    const next = ahead.sort((a, b) => cost(a) - cost(b))[0]
+    if (!next) return
+    setFocused(next.symbol)
+    scroller.current?.querySelector<HTMLElement>(`[data-symbol="${next.symbol}"]`)?.focus()
+  }
+
+  const outside = view && tools
+  return (
+    <div className={`grid-wrap${view ? ' is-panning' : ''}`}>
+      {outside && toolsFirst && tools}
+      <div className="grid-scroll" ref={scroller} onKeyDown={onKeyDown}>
+        <div className="grid" role="group" aria-label={label}>
+          {ELEMENTS.map((e) => (
+            <div key={e.symbol} className="cell" style={{ gridRow: e.row, gridColumn: e.col } as CSSProperties}>
+              {tile(e, !roving || e.symbol === focused ? 0 : -1)}
+            </div>
+          ))}
+          {tools && !view && <div className="grid-gap">{tools}</div>}
+          <div className="grid-link" style={{ gridRow: 6, gridColumn: 3 }} aria-hidden="true">57–71</div>
+          <div className="grid-link" style={{ gridRow: 7, gridColumn: 3 }} aria-hidden="true">89–103</div>
+          <div className="grid-join" aria-hidden="true" />
+          <p className="grid-note" style={{ gridRow: 8 }}>{child.table.rowLink}</p>
+        </div>
+      </div>
+      {view && (
+        <div className="map" aria-hidden="true" onPointerDown={(e) => {
+          const box = e.currentTarget.getBoundingClientRect()
+          const el = scroller.current!
+          el.scrollTo({ left: ((e.clientX - box.left) / box.width) * el.scrollWidth - el.clientWidth / 2, behavior: 'smooth' })
+        }}>
+          {ELEMENTS.map((e) => <i key={e.symbol} style={{ gridRow: e.row, gridColumn: e.col }} />)}
+          <b style={{ left: `${view.left * 100}%`, width: `${view.width * 100}%` }} />
+        </div>
+      )}
+      {outside && !toolsFirst && tools}
+    </div>
+  )
+}

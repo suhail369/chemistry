@@ -1,0 +1,155 @@
+import AxeBuilder from '@axe-core/playwright'
+import type { Page } from '@playwright/test'
+import { addChildren, enterPin, expect, finish, lesson, next, open, play, test } from './helpers'
+
+const problems = async (page: Page, where: string) => {
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+  return violations.map((v) => `${where}: ${v.id} - ${v.nodes.slice(0, 3).map((n) => `${n.target} ${n.any[0]?.message ?? ''}`).join(' | ')}`)
+}
+const still = (page: Page) => page.emulateMedia({ reducedMotion: 'reduce' })
+
+test('no accessibility faults in a session', async ({ page, family }) => {
+  await still(page)
+  await addChildren(family, 'Asha')
+  await open(page)
+  await play(page, 'Asha')
+  const found: string[] = []
+  const seen = new Set<string>()
+  let lessons = 0
+  await finish(page, { look: async (name) => {
+    if (name === 'lesson' ? ++lessons > 9 : seen.has(name)) return
+    seen.add(name)
+    found.push(...await problems(page, name))
+  } })
+  found.push(...await problems(page, 'end'))
+  expect(found).toEqual([])
+})
+
+test('no accessibility faults on the other pages', async ({ page, family }) => {
+  await still(page)
+  const found: string[] = []
+  await page.goto('/')
+  await page.locator('.pin-keys').waitFor()
+  found.push(...await problems(page, 'pin'))
+  await enterPin(page)
+  await page.getByLabel('Name or nickname').waitFor()
+  found.push(...await problems(page, 'setup'))
+  await addChildren(family, 'Asha', 'Ravi', 'Meera', 'Kabir', 'Tara', 'Dev')
+  await page.goto('/')
+  await expect(page.locator('.player')).toHaveCount(6)
+  found.push(...await problems(page, 'players'))
+  await page.getByRole('button', { name: 'Asha' }).click()
+  await page.locator('.drawer').first().waitFor()
+  found.push(...await problems(page, 'home'))
+  await page.getByRole('link', { name: 'Explore the table' }).click()
+  await page.locator('.tile-cell').first().waitFor()
+  found.push(...await problems(page, 'table'))
+  await page.getByRole('button', { name: 'Find' }).click()
+  await page.getByRole('button', { name: 'N', exact: true }).click()
+  found.push(...await problems(page, 'find'))
+  await page.getByRole('link', { name: /Nickel/ }).click()
+  await page.locator('dialog').waitFor()
+  await expect(page.getByText('Nickel is a metal.')).toBeVisible()
+  found.push(...await problems(page, 'card'))
+  await page.goto('/parent')
+  await enterPin(page)
+  await page.locator('.plain-head').waitFor()
+  found.push(...await problems(page, 'parent'))
+  expect(found).toEqual([])
+})
+
+test('everything works with a keyboard, and tiles can be dragged', async ({ page, family }) => {
+  await addChildren(family, 'Asha')
+  await open(page)
+  await play(page, 'Asha')
+  await next(page); await next(page)
+  // Hydrogen up to its home screen, then a real drag.
+  await lesson(page, async (name) => {
+    if (name !== 'home') return
+    const from = (await page.locator('.draggable').boundingBox())!, to = (await page.locator('.home-cell').boundingBox())!
+    await page.mouse.move(from.x + 40, from.y + 40)
+    await page.mouse.down()
+    await page.mouse.move(to.x + 20, to.y + 20, { steps: 8 })
+    await page.mouse.up()
+    await expect(page.getByText('Number 1 lives here.')).toBeVisible()
+    await page.locator('.home-cell').waitFor({ state: 'detached' })
+    throw new Error('dragged')
+  }).catch((e) => { if (e.message !== 'dragged') throw e })
+  await next(page)
+  // Helium by keyboard: the number idea, then tap to find out.
+  await page.locator('.paper .go').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('What makes this balloon float?')).toBeVisible()
+  await page.keyboard.press('Tab')
+  for (let i = 0; i < 20 && !(await page.evaluate(() => document.activeElement?.matches('.go-tap'))); i++) await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Helium is lighter than air.')).toBeVisible()
+
+  await page.goto('/periodic-table')
+  await page.locator('[data-symbol=H]').focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(page.locator('[data-symbol=He]')).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(page.locator('[data-symbol=Ne]')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('dialog')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('dialog')).toHaveCount(0)
+  await expect(page.locator('[data-symbol=Ne]')).toBeFocused()
+})
+
+const LARGE = '.go:not(.go-small), .card-option, .key, .letter, .slot, .say .speaker, .home-cell, .draggable, .tray, .switch button, .hear'
+for (const [name, width, height] of [['tablet', 1024, 700], ['tablet upright', 768, 1024], ['laptop', 1366, 700], ['phone', 375, 740]] as const) {
+  test(`fits a ${name}, with big enough targets`, async ({ page, family }) => {
+    await still(page)
+    await page.setViewportSize({ width, height })
+    await addChildren(family, 'Asha', 'Ravi', 'Meera', 'Kabir', 'Tara', 'Dev')
+    await open(page)
+    await expect(page.locator('.player')).toHaveCount(6)
+    const faults: string[] = []
+    const check = async (where: string, selector: string, least: number) => {
+      const r = await page.evaluate(([sel, min]) => ({
+        wide: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        tall: document.documentElement.scrollHeight - document.documentElement.clientHeight,
+        small: [...document.querySelectorAll<HTMLElement>(sel as string)].map((e) => ({ c: e.className, w: e.offsetWidth, h: e.offsetHeight })).filter((b) => b.w && Math.min(b.w, b.h) < (min as number)).slice(0, 2),
+      }), [selector, least] as const)
+      if (r.wide > 0) faults.push(`${where}: page is ${r.wide}px too wide`)
+      if (r.small.length) faults.push(`${where}: ${JSON.stringify(r.small)}`)
+      if (r.tall > 60 && width >= 1024) faults.push(`${where}: ${r.tall}px too tall`)
+    }
+    await check('players', '.player', 64)
+    await page.getByRole('button', { name: 'Asha' }).click()
+    await page.getByRole('link', { name: "Let's go" }).click()
+    const seen = new Set<string>()
+    await finish(page, { look: async (where) => { if (where !== 'lesson' && seen.has(where)) return; seen.add(where); await check(where, LARGE, 64) } })
+    await page.getByRole('link', { name: 'Explore the table' }).click()
+    await check('table', '.tile-cell', 44)
+    expect([...new Set(faults)]).toEqual([])
+  })
+}
+
+test('reads aloud: symbols are spelled, and questions come before their choices', async ({ page, family }) => {
+  await page.addInitScript(() => {
+    const said: string[] = []
+    Object.assign(window, { said })
+    const voice = { name: 'Test', lang: 'en-IN', localService: true, voiceURI: 'test', default: true }
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: class { constructor(public text: string) {} } })
+    Object.defineProperty(window, 'speechSynthesis', { value: { getVoices: () => [voice], speak: (u: { text: string }) => said.push(u.text), cancel() {}, addEventListener() {}, removeEventListener() {} } })
+  })
+  const said = () => page.evaluate(() => (window as unknown as { said: string[] }).said.splice(0))
+  await addChildren(family, 'Asha')
+  await open(page)
+  await play(page, 'Asha')
+  expect(await said()).toEqual([]) // Silent until asked.
+  await page.getByRole('button', { name: 'Hear it' }).click()
+  expect(await said()).toEqual(['Everything is made of tiny bits called atoms.'])
+  await page.getByRole('button', { name: 'Read to me: off' }).click()
+  await expect(page.getByRole('button', { name: 'Read to me: on' })).toBeVisible()
+  await said()
+  await next(page)
+  await expect.poll(said).toEqual(['We know 118 kinds of atom.', 'Each kind is called an element.'])
+  const all: string[] = []
+  await finish(page, { look: async () => { all.push(...await said()) } })
+  expect(all).toContain('The short way to write helium is H, E.')
+  expect(all.join(' ')).not.toMatch(/\[|\]/)
+})

@@ -1,0 +1,43 @@
+// Turns the PubChem download into src/content/periodic-table/elements.json.
+// Names, symbols and numbers were compared with IUPAC (https://iupac.qmul.ac.uk/AtWt/).
+import { readFileSync, writeFileSync } from 'node:fs'
+
+const IUPAC_NAMES = { Al: 'Aluminium', Cs: 'Caesium' } // PubChem uses US spelling.
+
+// PubChem gives these a state, but none has been made in an amount big enough to see.
+const NEVER_SEEN = new Set(['At', 'Fr', 'Fm', 'Md', 'No', 'Lr'])
+
+const parse = (text) => {
+  const [head, ...rows] = text.trim().split(/\r?\n/).map((l) => [...l.matchAll(/(?:^|,)(?:"([^"]*)"|([^,]*))/g)].map((m) => m[1] ?? m[2]))
+  return rows.map((r) => Object.fromEntries(head.map((h, i) => [h, r[i]])))
+}
+
+const PERIOD_ENDS = [2, 10, 18, 36, 54, 86, 118]
+function place(n) {
+  const row = PERIOD_ENDS.findIndex((end) => n <= end) + 1
+  const start = row === 1 ? 1 : PERIOD_ENDS[row - 2] + 1
+  const i = n - start
+  if (row === 1) return { row, col: n === 1 ? 1 : 18 }
+  if (row <= 3) return { row, col: i < 2 ? i + 1 : i + 11 }
+  if (row <= 5) return { row, col: i + 1 }
+  if (i < 2) return { row, col: i + 1 }
+  if (i < 17) return { row: row + 3, col: i + 1 } // The two long rows below the table: rows 9 and 10.
+  return { row, col: i - 13 }
+}
+
+const KIND = { Nonmetal: 'nonmetal', 'Noble gas': 'nonmetal', Halogen: 'nonmetal', Metalloid: 'between' }
+
+const elements = parse(readFileSync('data-sources/pubchem-periodic-table.csv', 'utf8')).map((r) => {
+  const number = Number(r.AtomicNumber)
+  const unknown = number > 103 || NEVER_SEEN.has(r.Symbol)
+  return {
+    number,
+    symbol: r.Symbol,
+    name: IUPAC_NAMES[r.Symbol] ?? r.Name,
+    ...place(number),
+    kind: unknown ? null : (KIND[r.GroupBlock] ?? 'metal'),
+    state: unknown ? null : r.StandardState.toLowerCase(),
+  }
+})
+writeFileSync('src/content/periodic-table/elements.json', '[\n' + elements.map((e) => '  ' + JSON.stringify(e)).join(',\n') + '\n]\n')
+console.log(`${elements.length} elements written`)

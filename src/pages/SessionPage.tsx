@@ -1,0 +1,183 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { Icon, type IconName } from '../art/icons'
+import { Shop } from '../art/scenes'
+import { useFamily, usePlayer } from '../app/context'
+import { contentOf, getElement, isElement, nameOf, OUTLINES, PACKS } from '../content'
+import { now, today } from '../data/clock'
+import { SessionRecorder } from '../data/recorder'
+import { deviceId } from '../data/store'
+import { CHALLENGE_PASS, endingFor, learnedOn, openPack, planSession, type Ending } from '../engine/planner'
+import { passedPacks } from '../engine/schedule'
+import type { ItemId, Step } from '../engine/types'
+import { challengeTasks, contextFor, followUp, reviewTask, showTasks } from '../tasks/plan'
+import type { Result, Task } from '../tasks/types'
+import { child } from '../text/en'
+import { ElementLesson, IdeaLesson } from '../ui/Lesson'
+import { Say } from '../ui/Say'
+import { TaskRunner, type QueuedTask } from '../ui/TaskRunner'
+import { TileFace } from '../ui/Tile'
+import { Steps, TopBar } from '../ui/TopBar'
+
+type Stage = 'remember' | 'learn' | 'show' | 'story' | 'challenge' | 'end' | 'nothing'
+
+export function SessionPage() {
+  const { store } = useFamily()
+  const player = usePlayer()
+  const childId = player.child.id
+  const go = useNavigate()
+
+  const recorder = useRef<SessionRecorder>(null)
+  recorder.current ??= new SessionRecorder({
+    phase: 'periodic-table', kind: 'play', deviceId: deviceId(), now, others: player.latest,
+    save: (session, changed) => store.saveSession(childId, session, changed),
+  })
+  const rec = recorder.current
+
+  const [plan] = useState(() => planSession({
+    today: today(), progress: player.progress, sessions: player.sessions, packs: OUTLINES, passed: player.passed, newPerDay: player.child.settings.newPerDay,
+  }))
+  const [pack] = useState(() => openPack(OUTLINES, player.passed)) // Fixed for this session, even after it is passed.
+  const ending = (): Ending => endingFor(plan, pack, rec.progress(), today())
+  const [stage, setStage] = useState<Stage>(() => (plan.remember.length ? 'remember' : plan.learn.length ? 'learn' : ending() === 'challenge' ? 'story' : 'nothing'))
+  const [lesson, setLesson] = useState(0)
+  const [tasks, setTasks] = useState<QueuedTask[]>(() => (stage === 'remember' ? makeReview() : []))
+  const [missed, setMissed] = useState<ItemId[]>([])
+  const [touched, setTouched] = useState<ItemId[]>([])
+  const [firstTry, setFirstTry] = useState(0)
+  const [outcome, setOutcome] = useState<'none' | 'passed' | 'again'>('none')
+  const [longTerm, setLongTerm] = useState<ItemId[]>([])
+
+  useEffect(() => {
+    const active = () => rec.touch()
+    window.addEventListener('pointerdown', active)
+    window.addEventListener('keydown', active)
+    return () => {
+      window.removeEventListener('pointerdown', active)
+      window.removeEventListener('keydown', active)
+      rec.leave()
+    }
+  }, [rec])
+
+  function context() {
+    return contextFor(rec.progress(), today(), Math.random)
+  }
+
+  function makeReview(): QueuedTask[] {
+    const progress = rec.progress()
+    const ctx = context()
+    return plan.remember.flatMap((id) => {
+      const extra = followUp(id, progress[id].box, ctx)
+      return [{ task: reviewTask(id, progress, ctx), step: 'remember' as Step }, ...(extra ? [{ task: extra, step: 'practice' as Step }] : [])]
+    })
+  }
+  function startEnding() {
+    const kind = ending()
+    if (kind === 'challenge') return setStage('story')
+    if (kind === 'none') return finish()
+    const learnedToday = learnedOn(rec.all(), today())
+    const items = plan.learn.length ? learnedToday : plan.remember
+    setTasks(showTasks(items, rec.progress(), context()).map((task) => ({ task, step: 'show' })))
+    setStage('show')
+  }
+  function finish() {
+    rec.finish()
+    setStage('end')
+  }
+
+  const onAnswer = (task: Task, step: Step, results: Result[]) => {
+    const before = rec.progress()
+    rec.answered(results, task.type, step)
+    if (step === 'practice') return
+    const after = rec.progress()
+    setTouched((t) => [...new Set([...t, ...results.map((r) => r.item)])])
+    setMissed((m) => [...new Set([...m, ...results.filter((r) => !r.right).map((r) => r.item)])])
+    setLongTerm((l) => [...l, ...results.map((r) => r.item).filter((i) => isElement(i) && after[i]?.longTerm && !before[i]?.longTerm)])
+    if (results.every((r) => r.right)) setFirstTry((n) => n + 1)
+  }
+
+  const inChallenge = stage === 'story' || stage === 'challenge' || outcome !== 'none'
+  const steps: IconName[] = inChallenge ? [...(plan.remember.length ? ['remember' as const] : []), 'challenge']
+    : [...(plan.remember.length ? ['remember' as const] : []), ...(plan.learn.length ? ['learn' as const] : []), 'show']
+  const at = stage === 'end' ? steps.length : steps.indexOf((stage === 'story' ? 'challenge' : stage) as IconName)
+  const story = PACKS.find((p) => p.id === pack?.id)?.story
+
+  return (
+    <div className="page page-session">
+      <TopBar middle={stage !== 'nothing' && <Steps steps={steps} now={at} />} />
+      <main className="stage">
+        {stage === 'remember' && <TaskRunner key="remember" tasks={tasks} onAnswer={onAnswer} onDone={() => (plan.learn.length ? setStage('learn') : startEnding())} />}
+
+        {stage === 'learn' && (() => {
+          const id = plan.learn[lesson]
+          const done = () => {
+            rec.learned(id)
+            if (lesson + 1 < plan.learn.length) setLesson(lesson + 1)
+            else startEnding()
+          }
+          return contentOf(id)
+            ? <ElementLesson key={id} id={id} met={Object.keys(rec.progress()).filter(isElement)} onDone={done} />
+            : <IdeaLesson key={id} id={id} onDone={done} />
+        })()}
+
+        {stage === 'show' && <TaskRunner key="show" tasks={tasks} onAnswer={onAnswer} onDone={finish} />}
+
+        {stage === 'story' && story && (
+          <section className="paper paper-story">
+            <Shop ready={0} />
+            <Say as="h1" lines={story.opening} />
+            <button type="button" className="go" onClick={() => {
+              setFirstTry(0); setMissed([]); setTouched([])
+              setTasks(challengeTasks(PACKS.find((p) => p.id === pack!.id)!, context()).map((task) => ({ task, step: 'challenge' })))
+              setStage('challenge')
+            }}>{child.letsGo}<Icon name="next" /></button>
+          </section>
+        )}
+
+        {stage === 'challenge' && (
+          <TaskRunner key="challenge" tasks={tasks} onAnswer={onAnswer} side={(done) => <Shop ready={done} />} onDone={() => {
+            const passed = firstTry >= CHALLENGE_PASS
+            rec.challenge({ pack: pack!.id, right: firstTry, total: tasks.length, passed })
+            setOutcome(passed ? 'passed' : 'again')
+            finish()
+          }} />
+        )}
+
+        {stage === 'end' && (
+          <section className="paper paper-end">
+            {outcome !== 'none' && story && (
+              <>
+                <Shop ready={outcome === 'passed' ? 8 : 5} />
+                <Say as="h1" lines={outcome === 'again' ? story.again : [story.passed, ...(openPack(OUTLINES, passedPacks(rec.all())) ? [child.end.newPack] : [])]} />
+              </>
+            )}
+            {longTerm.map((id) => <Say key={id} lines={[child.end.longTime(nameOf(id))]} auto={false} />)}
+            {outcome === 'none' && <TileRow title={child.end.know} ids={touched.filter((i) => isElement(i) && !missed.includes(i))} />}
+            <TileRow title={child.end.tomorrow} ids={missed.filter(isElement)} />
+            <div className="row">
+              <button type="button" className="go" onClick={() => go('/home')}>{child.done}</button>
+              <Link className="go go-plain" to="/periodic-table">{child.explore}</Link>
+            </div>
+          </section>
+        )}
+
+        {stage === 'nothing' && (
+          <section className="paper paper-end">
+            <Say as="h1" lines={[child.end.nothingLeft, child.end.seeYou]} />
+            <div className="row"><Link className="go" to="/periodic-table">{child.explore}</Link></div>
+          </section>
+        )}
+      </main>
+    </div>
+  )
+}
+
+function TileRow({ title, ids }: { title: string; ids: ItemId[] }) {
+  if (!ids.length) return null
+  return (
+    <div className="tile-row">
+      <Say lines={[title]} auto={false} />
+      <div className="bench-row">{ids.map((id) => { const e = getElement(id); return <span key={id} className="tile tile-mid"><TileFace symbol={e.symbol} number={e.number} name={nameOf(id)} /></span> })}</div>
+    </div>
+  )
+}

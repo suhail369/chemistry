@@ -1,0 +1,91 @@
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { Icon, Picture } from '../art/icons'
+import { Scene, Shop } from '../art/scenes'
+import { useFamily, usePlayer } from '../app/context'
+import { contentOf, ELEMENTS, OUTLINES } from '../content'
+import { today } from '../data/clock'
+import { enterPin } from '../data/pin'
+import { planSession } from '../engine/planner'
+import { child, parent } from '../text/en'
+import { blankChild, ChildForm } from '../ui/ChildForm'
+import { PinPad } from '../ui/PinPad'
+import { TopBar } from '../ui/TopBar'
+
+/** The first screen on a new device. Nothing else is visible until the PIN is right. */
+export const EnterPage = () => <main className="plain-page plain-center"><PinPad title={parent.welcome} check={enterPin} /></main>
+
+export function SetupPage() {
+  const { store, children } = useFamily()
+  const go = useNavigate()
+  const [adding, setAdding] = useState(true)
+  const [draft, setDraft] = useState(() => blankChild(children))
+  return (
+    <main className="plain-page">
+      <h1>{parent.setupTitle}</h1>
+      <p>{parent.setupIntro}</p>
+      {children.length > 0 && <ul className="setup-list">{children.map((c) => <li key={c.id}><span className={`avatar colour-${c.colour}`}><Picture name={c.picture} /></span>{c.name}</li>)}</ul>}
+      {adding ? (
+        <div className="plain-card">
+          <h2>{parent.addChild}</h2>
+          <ChildForm key={draft.id} start={draft} onSave={async (c) => {
+            await Promise.race([store.createFamily(), new Promise((r) => setTimeout(r, 1500))])
+            store.saveChild(c)
+            setDraft(blankChild([...children, c]))
+            setAdding(false)
+          }} onCancel={children.length ? () => setAdding(false) : undefined} />
+        </div>
+      ) : (
+        <div className="form-end">
+          <button type="button" className="plain-main" onClick={() => go('/')}>{parent.finish}</button>
+          <button type="button" className="plain" onClick={() => setAdding(true)}>{parent.addAnother}</button>
+        </div>
+      )}
+    </main>
+  )
+}
+
+/** Children tap their tile. They never sign in. */
+export function PlayersPage({ onPick }: { onPick: (id: string) => void }) {
+  const { children } = useFamily()
+  const go = useNavigate()
+  const shown = children.filter((c) => !c.hidden)
+  return (
+    <main className="players">
+      <h1>{child.whosPlaying}</h1>
+      <div className={`player-tiles count-${Math.min(shown.length, 6)}`}>
+        {shown.map((c, i) => (
+          <button key={c.id} type="button" className={`player colour-${c.colour}`} style={{ animationDelay: `${i * 60}ms` }} onClick={() => { onPick(c.id); go('/home') }}>
+            <Picture name={c.picture} />
+            <span>{c.name}</span>
+          </button>
+        ))}
+      </div>
+      <Link className="parent-link" to="/parent"><Icon name="lock" />{parent.link}</Link>
+    </main>
+  )
+}
+
+/** Shows what comes next, so the picture is new each day. */
+export function HomePage() {
+  const { child: me, progress, passed, sessions } = usePlayer()
+  const plan = planSession({ today: today(), progress, sessions, packs: OUTLINES, passed, newPerDay: me.settings.newPerDay })
+  const upNext = plan.learn.find(contentOf) ?? plan.remember.find(contentOf)
+  return (
+    <div className="page">
+      <TopBar home={false} />
+      <main className="home">
+        <h1 className="hidden">{me.name}</h1>
+        <Link className="drawer drawer-main" to="/session">
+          <span className="drawer-face">{upNext ? <Scene name={contentOf(upNext)!.lesson.meet.art} /> : <Shop ready={8} />}</span>
+          <span className="drawer-label">{child.letsGo}<Icon name="next" /></span>
+        </Link>
+        <Link className="drawer" to="/periodic-table">
+          <span className="drawer-face"><span className="mini-table">{ELEMENTS.map((e) => <i key={e.symbol} className={progress[e.id] ? 'is-met' : ''} style={{ gridRow: e.row, gridColumn: e.col }} />)}</span></span>
+          <span className="drawer-label">{child.explore}</span>
+        </Link>
+      </main>
+      <Link className="parent-link" to="/parent"><Icon name="lock" />{parent.link}</Link>
+    </div>
+  )
+}
