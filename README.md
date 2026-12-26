@@ -40,15 +40,15 @@ This uses a pretend database. It needs no Firebase account and never touches rea
 
 This address works only on the computer that runs it. To use iPads, put the site online first.
 
-## Put it online
+## Put it online with Firebase
 
-Two free services share the work. **Firebase** keeps the PIN and the children's progress. **Netlify** serves the website. You set them up once, in about 40 minutes. Button names change now and then, so a label may differ slightly.
+You do this once. It takes about 30 minutes and stays on the free plan, so no card is needed. Button names in the Firebase console change now and then, so a label may differ slightly.
 
 ### Step 1. Create the project
 
 1. Go to `console.firebase.google.com` and sign in with your Google account. A personal account is safer than a work one, which an employer can close.
 2. Choose **Create a project**. Name it `element-tray`.
-3. Look at the project ID under the name. If it is taken, pick another. You cannot change it later, and it is visible in the website's code, so never use a name.
+3. Look at the project ID under the name. It becomes the web address, for example `element-tray.web.app`. If it is taken, pick another. You cannot change it later, and anyone can see it, so never use a child's name.
 4. Turn **Google Analytics** and **Gemini** off if you are asked, then create the project.
 
 ### Step 2. Create the database
@@ -99,9 +99,7 @@ The site makes a device wait for 60 seconds after 5 wrong PINs, and Google block
 
 If the page will not let you change it, skip this step.
 
-### Step 8. Publish the security rules
-
-These decide who can read and save your family's data. Run this again only if `firestore.rules` changes.
+### Step 8. Publish
 
 1. Sign in to Firebase from the Terminal. A browser window opens.
 
@@ -115,25 +113,15 @@ These decide who can read and save your family's data. Run this again only if `f
    npx firebase use --add
    ```
 
-3. Publish the rules.
+3. Publish the site and its security rules.
 
    ```bash
-   npm run deploy:rules
+   npm run deploy
    ```
 
-### Step 9. Put the website on Netlify
+The Terminal shows the web address when it finishes. Run the last command again whenever the site changes. Merging into `main` does not publish anything by itself.
 
-1. Go to `app.netlify.com`, sign in with GitHub, and choose to add a new project from an existing repository.
-2. Pick this repository and the `main` branch. The build settings fill themselves in from [netlify.toml](netlify.toml).
-3. Choose a project name. It becomes the web address, for example `element-tray.netlify.app`. Anyone can see it, so **never use a child's name**.
-4. Add the environment variables. Choose **Import from a .env file** and paste the five lines that start with `VITE_` from `.env.local`. Do not mark them as secret: they are part of the website's code.
-5. Deploy.
-
-If the site opens but says "Firebase is not set up yet", the variables are missing. Add them in **Project configuration**, **Environment variables**, then deploy again.
-
-From then on, every change merged into `main` goes online by itself. The free plan has 300 credits a month, and each of these uses 15.
-
-### Step 10. Set up each device
+### Step 9. Set up each device
 
 1. Open the web address and enter the PIN. A device asks for it once.
 2. On an iPad, tap **Share**, then **Add to Home Screen**. Open the site from that icon from then on. It works without internet, and the iPad is less likely to clear its saved data.
