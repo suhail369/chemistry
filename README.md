@@ -140,7 +140,8 @@ The Terminal shows the web address when it finishes. Run the last command again 
 
 1. Open the web address and enter the PIN. A device asks for it once.
 2. On an iPad, tap **Share**, then **Add to Home Screen**. Open the site from that icon from then on. It works without internet, and the iPad is less likely to clear its saved data.
-3. In **Parent**, open **Data**. Tap each name under **Check the voice**, and listen for any that sound wrong.
+3. In **Parent**, open **Data**. Under **Voice on this device**, tap a voice to hear it, and choose a speed. The choice stays on this device, because every device has different voices.
+4. Tap each name under **Check the voice**, and listen for any that sound wrong.
 
 ## The parent section
 
@@ -151,7 +152,7 @@ It asks for the PIN every time, and locks after 5 minutes without a touch.
 | Overview | One card per child, with one sentence on what to do next |
 | A child's page | Whether it is sticking, progress, what needs help, questions to ask out loud, and every session |
 | Children | Add, edit, hide or delete a child. Set sounds, reading aloud, new elements a day, and the starting point |
-| Data | Download, restore or reset one child. Change the PIN, lock the device, check the voice |
+| Data | Download, restore or reset one child. Change the PIN, lock the device, choose and check its voice |
 
 - **Is it sticking?** counts only first answers about elements not seen for 16 days or more. It shows a number after 20 of them, so expect to wait some weeks.
 - **Starting point.** "Try each pack first" is for a child who already knows some elements. What they get right skips the lesson. All five right opens the next pack. At the first pack with a miss, lessons start.

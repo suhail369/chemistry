@@ -269,9 +269,13 @@ test('the "try again" note never sits on the question', async ({ page, family })
     if (!where.endsWith('-ask') || !await again.count()) return
     for (const width of [375, 768, 1024, 1240, 1440]) {
       await page.setViewportSize({ width, height: 800 })
-      const note = (await again.boundingBox())!
-      const words = await page.locator('.task h1').evaluate((h1) => { const range = document.createRange(); range.selectNodeContents(h1); return [...range.getClientRects()].map((r) => ({ x: r.x, y: r.y, right: r.right, bottom: r.bottom })) })
-      expect(words.filter((w) => w.right > note.x && w.x < note.x + note.width && w.bottom > note.y && w.y < note.y + note.height), `${where} at ${width}`).toEqual([])
+      // Both are measured in the same instant. The page can still be moving to its new width.
+      const covered = await page.evaluate(() => {
+        const note = document.querySelector('.again')!.getBoundingClientRect(), range = document.createRange()
+        range.selectNodeContents(document.querySelector('.task h1')!)
+        return [...range.getClientRects()].filter((w) => w.right > note.left && w.left < note.right && w.bottom > note.top && w.top < note.bottom).length
+      })
+      expect(covered, `${where} at ${width}`).toBe(0)
     }
     await page.setViewportSize({ width: 1024, height: 700 })
     checked++
