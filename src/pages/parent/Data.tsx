@@ -11,6 +11,7 @@ import { parent as t } from '../../text/en'
 import { PinPad } from '../../ui/PinPad'
 import { saveFile } from '../../ui/save-file'
 import { speak, useVoice } from '../../ui/speech'
+import { VoicePicker } from '../../ui/VoicePicker'
 import { Protected } from './Protected'
 
 export function DataPage() {
@@ -71,6 +72,8 @@ export function DataPage() {
           <button type="button" className="plain" onClick={() => { void lockDevice().then(() => go('/')) }}><Icon name="lock" />{t.lock}</button>
         </section>
       </>}
+
+      {voice && <VoicePicker />}
 
       <section className="plain-card">
         <h2>{t.voiceCheck}</h2>
