@@ -57,18 +57,20 @@ export function DataPage() {
         <p role="status" className="form-error">{problem}</p>
       </section>
 
-      <section className="plain-card">
-        <h2>{t.pinTitle}</h2>
-        <p>{t.pinHelp}</p>
-        <Link className="plain" to="/parent/data/pin">{t.pinTitle}</Link>
-      </section>
+      {!__DEMO__ && <>
+        <section className="plain-card">
+          <h2>{t.pinTitle}</h2>
+          <p>{t.pinHelp}</p>
+          <Link className="plain" to="/parent/data/pin">{t.pinTitle}</Link>
+        </section>
 
-      <section className="plain-card">
-        <h2>{t.thisDevice}</h2>
-        <p>{t.homeScreen}</p>
-        <p>{t.lockHelp}</p>
-        <button type="button" className="plain" onClick={() => { void lockDevice().then(() => go('/')) }}><Icon name="lock" />{t.lock}</button>
-      </section>
+        <section className="plain-card">
+          <h2>{t.thisDevice}</h2>
+          <p>{t.homeScreen}</p>
+          <p>{t.lockHelp}</p>
+          <button type="button" className="plain" onClick={() => { void lockDevice().then(() => go('/')) }}><Icon name="lock" />{t.lock}</button>
+        </section>
+      </>}
 
       <section className="plain-card">
         <h2>{t.voiceCheck}</h2>

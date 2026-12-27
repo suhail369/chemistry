@@ -12,9 +12,9 @@ const LOCK_AFTER_MS = 5 * 60_000
 /** Asks for the PIN every time. Locks on leaving, or after 5 minutes without a touch. */
 export function ParentGate() {
   const { store } = useFamily()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(__DEMO__)
   useEffect(() => {
-    if (!open) return
+    if (!open || __DEMO__) return
     let timer = setTimeout(() => setOpen(false), LOCK_AFTER_MS)
     const active = () => { clearTimeout(timer); timer = setTimeout(() => setOpen(false), LOCK_AFTER_MS) }
     window.addEventListener('pointerdown', active)
@@ -46,6 +46,7 @@ function ParentPages() {
         <p role="status" className={`save-state${saved ? ' is-saved' : ''}`}>{saved && <Icon name="check" />}{saved ? t.saved : t.waiting}</p>
         <Link className="plain-link" to="/">{t.backToPlaying}</Link>
       </header>
+      {__DEMO__ && <p className="next-step">{t.demo}</p>}
       <p role="status" className="notice">{(state as { notice?: string } | null)?.notice}</p>
       <main className="plain-body" ref={page}><Outlet /></main>
     </div>

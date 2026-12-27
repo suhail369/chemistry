@@ -72,7 +72,7 @@ function FamilyRoutes({ familyId }: { familyId: string }) {
               <Route path="children/:id" element={<EditChildPage />} />
               <Route path="children/:id/delete" element={<DeleteChildPage />} />
               <Route path="data" element={<DataPage />} />
-              <Route path="data/pin" element={<ChangePinPage />} />
+              {!__DEMO__ && <Route path="data/pin" element={<ChangePinPage />} />}
               <Route path="data/reset/:id" element={<ResetChildPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

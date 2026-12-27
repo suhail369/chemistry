@@ -195,6 +195,7 @@ export const child = {
 export const parent = {
   link: 'Parent',
   welcome: 'Welcome',
+  demo: 'This is a demo with invented children. What you do is saved only in this browser.',
   section: 'Parent section',
   enterPin: 'Enter your family PIN',
   pinDigit: (n: number) => `${n} of 8 digits entered`,

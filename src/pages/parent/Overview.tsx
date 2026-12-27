@@ -55,7 +55,7 @@ export function OverviewPage() {
       {/* In the order they were added. Children are never ranked. */}
       <div className="plain-cards" key={day}>{shown.map((c) => <ChildCard key={c.id} child={c} />)}</div>
       {hidden > 0 && <p>{t.someHidden(hidden)}</p>}
-      {inSafari && <p className="plain-card">{t.homeScreen}</p>}
+      {inSafari && !__DEMO__ && <p className="plain-card">{t.homeScreen}</p>}
       {__TEST_MODE__ && (
         <section className="plain-card test-mode">
           <h2>{t.testMode}</h2>

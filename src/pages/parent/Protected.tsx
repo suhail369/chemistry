@@ -47,7 +47,7 @@ export function Protected({ title, lines, action, done, back, run, onCancel, saf
         <p role="status">{step === 'busy' ? t.working : step === 'failed' ? t.failed : ''}</p>
         {step !== 'busy' && (
           <div className="form-end">
-            <button type="button" className={safe ? 'plain-main' : 'plain-main plain-danger'} onClick={() => setStep('pin')}>{step === 'failed' ? t.tryAgain : action}</button>
+            <button type="button" className={safe ? 'plain-main' : 'plain-main plain-danger'} onClick={() => (__DEMO__ ? start() : setStep('pin'))}>{step === 'failed' ? t.tryAgain : action}</button>
             <button type="button" className="plain" onClick={cancel}>{t.cancel}</button>
           </div>
         )}
