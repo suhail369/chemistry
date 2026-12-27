@@ -45,6 +45,16 @@ This uses a pretend database. It needs no Firebase account and never touches rea
 
 This address works only on the computer that runs it. To use iPads, put the site online first.
 
+## The public demo
+
+A second build of the site for showing it to other people. It has no PIN, two invented children, and no connection to the family's database. Progress stays in the visitor's own browser.
+
+```bash
+npm run demo
+```
+
+That opens it at `http://localhost:5190`. The published demo is at `https://element-tray-demo.web.app`. It is a second site in the same Firebase project, with its own settings in `firebase.demo.json`. `npm run demo:deploy` publishes it again, and never touches the family's site.
+
 ## Put it online with Firebase
 
 You do this once. It takes about 30 minutes and stays on the free plan, so no card is needed. Button names in the Firebase console change now and then, so a label may differ slightly.

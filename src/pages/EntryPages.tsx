@@ -62,6 +62,7 @@ export function PlayersPage({ onPick }: { onPick: (id: string) => void }) {
           </button>
         ))}
       </div>
+      {__DEMO__ && <p className="demo-note">{parent.demo}</p>}
       <Link className="parent-link" to="/parent"><Icon name="lock" />{parent.link}</Link>
     </main>
   )

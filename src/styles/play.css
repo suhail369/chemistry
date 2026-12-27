@@ -11,6 +11,8 @@
 .count-5 .player, .count-6 .player { min-height: clamp(150px, 27dvh, 240px); }
 .player:active { transform: translateY(5px); }
 .player .icon { width: clamp(76px, 12vw, 128px); height: auto; }
+/* Only in the public demo. */
+.demo-note { position: absolute; left: 32px; right: 150px; bottom: 26px; font-size: 17px; color: #cfe0d8; }
 /* At the end of the page, below the tiles. Never on top of one, however many children there are. */
 .parent-link { position: absolute; right: 18px; bottom: 14px; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; font-size: 17px; color: #cfe0d8; }
 @keyframes settle { from { opacity: 0; transform: translateY(18px); } }
